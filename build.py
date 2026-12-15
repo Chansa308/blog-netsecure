@@ -20,6 +20,8 @@ WA = "243974571721"
 CF_TOKEN = ""
 # Editeur en ligne (Pages CMS) : adresse ouverte par la page /admin.
 CMS_URL = "https://app.pagescms.org/Chansa308/blog-netsecure"
+# API (Worker Cloudflare) pour les vues et commentaires.
+API_BASE = "https://netsecure-api.chansangonga5.workers.dev"
 
 # -------------------- Page de moderation des commentaires --------------------
 MODERATION_PAGE = r"""<!doctype html><html lang="fr"><head>
@@ -55,7 +57,7 @@ MODERATION_PAGE = r"""<!doctype html><html lang="fr"><head>
   function show(ok){login.hidden=ok;panel.hidden=!ok;}
   function load(){
     pmsg.textContent='Chargement…';
-    fetch('/api/moderate',{headers:hdr()}).then(function(r){
+    fetch('__API__/api/moderate',{headers:hdr()}).then(function(r){
       if(r.status===401){sessionStorage.removeItem(KEY);show(false);document.getElementById('lmsg').textContent='Jeton incorrect.';throw 0;}
       return r.json();
     }).then(function(d){
@@ -70,7 +72,7 @@ MODERATION_PAGE = r"""<!doctype html><html lang="fr"><head>
     }).catch(function(){});
   }
   function act(id,action){
-    fetch('/api/moderate',{method:'POST',headers:Object.assign({'content-type':'application/json'},hdr()),
+    fetch('__API__/api/moderate',{method:'POST',headers:Object.assign({'content-type':'application/json'},hdr()),
       body:JSON.stringify({id:id,action:action})}).then(function(r){return r.json();}).then(function(){load();});
   }
   document.getElementById('go').onclick=function(){
@@ -86,7 +88,7 @@ MODERATION_PAGE = r"""<!doctype html><html lang="fr"><head>
   if(tok()){show(true);load();}else{show(false);}
 })();
 </script>
-</body></html>""".replace("__BRAND__", BRAND)
+</body></html>""".replace("__BRAND__", BRAND).replace("__API__", API_BASE)
 
 # -------------------- Articles (lus depuis content/articles/*.md) --------------------
 CAT_LABELS = {"reseaux": "Réseaux", "securite": "Sécurité",
@@ -390,10 +392,11 @@ def build_article(a):
 <script>
 (function(){{var p=document.getElementById('prog');function u(){{var h=document.documentElement,sc=h.scrollTop||document.body.scrollTop,mx=(h.scrollHeight-h.clientHeight)||1;p.style.width=(sc/mx*100)+'%';}}window.addEventListener('scroll',u,{{passive:true}});u();}})();
 (function(){{
+  var API="{API_BASE}";
   var slug=document.getElementById('comments').dataset.slug;
   function esc(s){{var d=document.createElement('div');d.textContent=s;return d.innerHTML;}}
   // --- vues ---
-  fetch('/api/views?slug='+encodeURIComponent(slug)).then(function(r){{return r.json();}}).then(function(d){{
+  fetch(API+'/api/views?slug='+encodeURIComponent(slug)).then(function(r){{return r.json();}}).then(function(d){{
     if(d&&typeof d.count==='number'){{document.getElementById('views-n').textContent=d.count.toLocaleString('fr-FR');document.getElementById('views-stat').hidden=false;}}
   }}).catch(function(){{}});
   // --- commentaires ---
@@ -404,7 +407,7 @@ def build_article(a):
     if(!items.length){{list.innerHTML='<p class="c-empty">Soyez le premier à commenter cet article.</p>';return;}}
     list.innerHTML=items.map(function(c){{return '<div class="c-item"><div class="c-head"><strong>'+esc(c.name)+'</strong><span>'+fmt(c.created_at)+'</span></div><p>'+esc(c.body)+'</p></div>';}}).join('');
   }}
-  fetch('/api/comments?slug='+encodeURIComponent(slug)).then(function(r){{return r.json();}}).then(function(d){{render((d&&d.comments)||[]);}}).catch(function(){{list.innerHTML='<p class="c-empty">Les commentaires ne sont pas disponibles pour le moment.</p>';}});
+  fetch(API+'/api/comments?slug='+encodeURIComponent(slug)).then(function(r){{return r.json();}}).then(function(d){{render((d&&d.comments)||[]);}}).catch(function(){{list.innerHTML='<p class="c-empty">Les commentaires ne sont pas disponibles pour le moment.</p>';}});
   // --- envoi ---
   var form=document.getElementById('c-form'),msg=document.getElementById('c-msg');
   form.addEventListener('submit',function(e){{
@@ -412,7 +415,7 @@ def build_article(a):
     var payload={{slug:slug,name:document.getElementById('c-name').value,body:document.getElementById('c-body').value,website:document.getElementById('c-website').value}};
     if(payload.name.trim().length<2||payload.body.trim().length<2){{msg.textContent='Merci de remplir votre nom et votre message.';return;}}
     msg.textContent='Envoi…';
-    fetch('/api/comments',{{method:'POST',headers:{{'content-type':'application/json'}},body:JSON.stringify(payload)}}).then(function(r){{return r.json();}}).then(function(d){{
+    fetch(API+'/api/comments',{{method:'POST',headers:{{'content-type':'application/json'}},body:JSON.stringify(payload)}}).then(function(r){{return r.json();}}).then(function(d){{
       if(d&&d.ok){{msg.textContent='Merci ! Votre commentaire sera publié après validation.';form.reset();}}
       else{{msg.textContent=(d&&d.error)||'Échec de l\\'envoi.';}}
     }}).catch(function(){{msg.textContent='Échec de l\\'envoi. Réessayez plus tard.';}});
