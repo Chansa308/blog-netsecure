@@ -168,3 +168,32 @@ a:focus-visible,button:focus-visible{outline:3px solid #34c5d6;outline-offset:2p
 .pn.next{text-align:right}
 .pn.disabled{border:1px dashed #edf1f5;background:transparent;pointer-events:none}
 @media(max-width:620px){.prevnext{grid-template-columns:1fr}.pn.next{text-align:left}}
+
+/* ---- Vues & commentaires ---- */
+.am011 .views{color:#34a0ae;font-weight:600}
+.comments{margin:40px 0 10px;padding-top:28px;border-top:1px solid #e2e8f0}
+.comments h3{font-size:1.3rem;color:#102841;margin:0 0 18px}
+.c-list{display:flex;flex-direction:column;gap:14px;margin-bottom:28px}
+.c-empty{color:#6b7c90;font-style:italic}
+.c-item{background:#f6f9fc;border:1px solid #e9eef4;border-radius:12px;padding:14px 16px}
+.c-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.c-head strong{color:#102841}
+.c-head span{font-size:.8rem;color:#8095a8}
+.c-item p{margin:0;color:#33475b;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.c-form{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px}
+.c-form h4{margin:0 0 14px;color:#102841;font-size:1.05rem}
+.c-form input[type=text],.c-form textarea{width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #d3dce6;border-radius:9px;font:inherit;color:#102841;background:#fff;margin-bottom:12px}
+.c-form input:focus,.c-form textarea:focus{outline:none;border-color:#34c5d6;box-shadow:0 0 0 3px rgba(52,197,214,.15)}
+.c-form textarea{resize:vertical;min-height:90px}
+.c-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.c-msg{font-size:.9rem;color:#1b7f8c}
+.c-note{margin:12px 0 0;font-size:.82rem;color:#8095a8}
+
+/* ---- Page de moderation ---- */
+.mod-wrap{max-width:860px;margin:0 auto;padding:40px 20px}
+.mod-login,.mod-item{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.mod-item .c-head span{color:#8095a8}
+.mod-meta{font-size:.82rem;color:#8095a8;margin:2px 0 10px}
+.mod-item .btn{margin-right:10px}
+.btn.ok{background:#15a34a;color:#fff}
+.btn.no{background:#e23b3b;color:#fff}

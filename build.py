@@ -21,6 +21,73 @@ CF_TOKEN = ""
 # Editeur en ligne (Pages CMS) : adresse ouverte par la page /admin.
 CMS_URL = "https://app.pagescms.org/Chansa308/blog-netsecure"
 
+# -------------------- Page de moderation des commentaires --------------------
+MODERATION_PAGE = r"""<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Modération des commentaires · __BRAND__</title>
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<div class="mod-wrap">
+  <h1>Modération des commentaires</h1>
+  <p style="color:#6b7c90">Validez ou supprimez les commentaires en attente.</p>
+  <div id="login" class="mod-login">
+    <label for="tok"><strong>Jeton de modération</strong></label>
+    <input type="password" id="tok" placeholder="Votre jeton secret" style="width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #d3dce6;border-radius:9px;margin:10px 0">
+    <button class="btn primary" id="go">Se connecter</button>
+    <span id="lmsg" style="margin-left:12px;color:#e23b3b"></span>
+  </div>
+  <div id="panel" hidden>
+    <p><button class="btn ghost" id="reload">Rafraîchir</button>
+       <button class="btn ghost" id="logout">Se déconnecter</button>
+       <span id="pmsg" style="margin-left:10px;color:#1b7f8c"></span></p>
+    <div id="list"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var KEY='netsecure_mod_token';
+  function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+  function tok(){return sessionStorage.getItem(KEY)||'';}
+  var login=document.getElementById('login'),panel=document.getElementById('panel'),
+      list=document.getElementById('list'),pmsg=document.getElementById('pmsg');
+  function hdr(){return {'authorization':'Bearer '+tok()};}
+  function show(ok){login.hidden=ok;panel.hidden=!ok;}
+  function load(){
+    pmsg.textContent='Chargement…';
+    fetch('/api/moderate',{headers:hdr()}).then(function(r){
+      if(r.status===401){sessionStorage.removeItem(KEY);show(false);document.getElementById('lmsg').textContent='Jeton incorrect.';throw 0;}
+      return r.json();
+    }).then(function(d){
+      var items=(d&&d.pending)||[];pmsg.textContent=items.length+' en attente';
+      if(!items.length){list.innerHTML='<p style="color:#6b7c90">Aucun commentaire en attente.</p>';return;}
+      list.innerHTML=items.map(function(c){
+        return '<div class="mod-item" data-id="'+c.id+'"><div class="c-head"><strong>'+esc(c.name)+'</strong><span>'+esc(c.created_at)+'</span></div>'+
+        '<div class="mod-meta">Article : '+esc(c.slug)+'</div><p>'+esc(c.body)+'</p>'+
+        '<button class="btn ok" data-a="approve">Approuver</button>'+
+        '<button class="btn no" data-a="reject">Supprimer</button></div>';
+      }).join('');
+    }).catch(function(){});
+  }
+  function act(id,action){
+    fetch('/api/moderate',{method:'POST',headers:Object.assign({'content-type':'application/json'},hdr()),
+      body:JSON.stringify({id:id,action:action})}).then(function(r){return r.json();}).then(function(){load();});
+  }
+  document.getElementById('go').onclick=function(){
+    var v=document.getElementById('tok').value.trim();
+    if(!v)return;sessionStorage.setItem(KEY,v);document.getElementById('lmsg').textContent='';show(true);load();
+  };
+  document.getElementById('reload').onclick=load;
+  document.getElementById('logout').onclick=function(){sessionStorage.removeItem(KEY);show(false);};
+  list.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-a]');if(!b)return;
+    var item=b.closest('.mod-item');act(parseInt(item.dataset.id,10),b.dataset.a);
+  });
+  if(tok()){show(true);load();}else{show(false);}
+})();
+</script>
+</body></html>""".replace("__BRAND__", BRAND)
+
 # -------------------- Articles (lus depuis content/articles/*.md) --------------------
 CAT_LABELS = {"reseaux": "Réseaux", "securite": "Sécurité",
               "crypto": "Cryptographie", "audit": "Audit"}
@@ -292,7 +359,7 @@ def build_article(a):
   {crumb}
   <span class="cat {a['cat']}">{a['catLabel']}</span>
   <h1>{html.escape(a['title'])}</h1>
-  <div class="am011"><span>&#128197; {a['date']}</span><span>&#9201; {a['read']} de lecture</span><span>Par {AUTHOR}</span></div>
+  <div class="am011"><span>&#128197; {a['date']}</span><span>&#9201; {a['read']} de lecture</span><span class="views" id="views-stat" hidden>&#128065; <b id="views-n">—</b> vues</span><span>Par {AUTHOR}</span></div>
   <div class="article-body">{a['body']}</div>
   <div class="share"><span>Partager :</span>
     <a href="https://wa.me/?text={canonical}" target="_blank" rel="noopener">WhatsApp</a>
@@ -300,10 +367,58 @@ def build_article(a):
     <a href="https://www.linkedin.com/sharing/share-offsite/?url={canonical}" target="_blank" rel="noopener">LinkedIn</a>
   </div>
   {pn_html}
+  <section class="comments" id="comments" data-slug="{a['slug']}">
+    <h3>Commentaires (<span id="c-count">0</span>)</h3>
+    <div id="c-list" class="c-list"><p class="c-empty">Chargement des commentaires…</p></div>
+    <form id="c-form" class="c-form" autocomplete="off">
+      <h4>Laisser un commentaire</h4>
+      <div class="c-row">
+        <input type="text" id="c-name" name="name" placeholder="Votre nom" maxlength="60" required>
+      </div>
+      <textarea id="c-body" name="body" rows="4" placeholder="Votre message…" maxlength="2000" required></textarea>
+      <input type="text" id="c-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+      <div class="c-actions">
+        <button type="submit" class="btn primary">Publier mon commentaire</button>
+        <span id="c-msg" class="c-msg" role="status"></span>
+      </div>
+      <p class="c-note">Les commentaires sont relus avant publication.</p>
+    </form>
+  </section>
   <div class="rel-wrap"><h3>À lire aussi</h3><div class="rel-grid">{autres_html}</div></div>
   <a class="back" href="../index.html#articles">← Tous les articles</a>
 </div></article></main>
-<script>(function(){{var p=document.getElementById('prog');function u(){{var h=document.documentElement,sc=h.scrollTop||document.body.scrollTop,mx=(h.scrollHeight-h.clientHeight)||1;p.style.width=(sc/mx*100)+'%';}}window.addEventListener('scroll',u,{{passive:true}});u();}})();</script>"""
+<script>
+(function(){{var p=document.getElementById('prog');function u(){{var h=document.documentElement,sc=h.scrollTop||document.body.scrollTop,mx=(h.scrollHeight-h.clientHeight)||1;p.style.width=(sc/mx*100)+'%';}}window.addEventListener('scroll',u,{{passive:true}});u();}})();
+(function(){{
+  var slug=document.getElementById('comments').dataset.slug;
+  function esc(s){{var d=document.createElement('div');d.textContent=s;return d.innerHTML;}}
+  // --- vues ---
+  fetch('/api/views?slug='+encodeURIComponent(slug)).then(function(r){{return r.json();}}).then(function(d){{
+    if(d&&typeof d.count==='number'){{document.getElementById('views-n').textContent=d.count.toLocaleString('fr-FR');document.getElementById('views-stat').hidden=false;}}
+  }}).catch(function(){{}});
+  // --- commentaires ---
+  var list=document.getElementById('c-list'),count=document.getElementById('c-count');
+  function fmt(s){{try{{return new Date((s||'').replace(' ','T')+'Z').toLocaleDateString('fr-FR',{{day:'numeric',month:'long',year:'numeric'}});}}catch(e){{return '';}}}}
+  function render(items){{
+    count.textContent=items.length;
+    if(!items.length){{list.innerHTML='<p class="c-empty">Soyez le premier à commenter cet article.</p>';return;}}
+    list.innerHTML=items.map(function(c){{return '<div class="c-item"><div class="c-head"><strong>'+esc(c.name)+'</strong><span>'+fmt(c.created_at)+'</span></div><p>'+esc(c.body)+'</p></div>';}}).join('');
+  }}
+  fetch('/api/comments?slug='+encodeURIComponent(slug)).then(function(r){{return r.json();}}).then(function(d){{render((d&&d.comments)||[]);}}).catch(function(){{list.innerHTML='<p class="c-empty">Les commentaires ne sont pas disponibles pour le moment.</p>';}});
+  // --- envoi ---
+  var form=document.getElementById('c-form'),msg=document.getElementById('c-msg');
+  form.addEventListener('submit',function(e){{
+    e.preventDefault();
+    var payload={{slug:slug,name:document.getElementById('c-name').value,body:document.getElementById('c-body').value,website:document.getElementById('c-website').value}};
+    if(payload.name.trim().length<2||payload.body.trim().length<2){{msg.textContent='Merci de remplir votre nom et votre message.';return;}}
+    msg.textContent='Envoi…';
+    fetch('/api/comments',{{method:'POST',headers:{{'content-type':'application/json'}},body:JSON.stringify(payload)}}).then(function(r){{return r.json();}}).then(function(d){{
+      if(d&&d.ok){{msg.textContent='Merci ! Votre commentaire sera publié après validation.';form.reset();}}
+      else{{msg.textContent=(d&&d.error)||'Échec de l\\'envoi.';}}
+    }}).catch(function(){{msg.textContent='Échec de l\\'envoi. Réessayez plus tard.';}});
+  }});
+}})();
+</script>"""
     doc = (head(f"{a['title']} | {BRAND}", a['desc'], canonical, "../", extra, og_type="article")
            + nav("../") + art + footer("../") + "</body></html>")
     open(os.path.join(OUT, "articles", f"{a['slug']}.html"), "w", encoding="utf-8").write(doc)
@@ -388,6 +503,9 @@ def main():
         '<a href="' + CMS_URL + '">Cliquez ici si rien ne se passe</a>.</p>'
         '</body></html>')
     open(os.path.join(OUT, "admin", "index.html"), "w", encoding="utf-8").write(admin_html)
+    # page de moderation des commentaires : /moderation
+    os.makedirs(os.path.join(OUT, "moderation"), exist_ok=True)
+    open(os.path.join(OUT, "moderation", "index.html"), "w", encoding="utf-8").write(MODERATION_PAGE)
     # en-tetes de securite pour Cloudflare Pages
     open(os.path.join(OUT, "_headers"), "w").write(
         "/*\n"
