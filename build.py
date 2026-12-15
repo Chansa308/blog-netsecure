@@ -1,0 +1,418 @@
+# -*- coding: utf-8 -*-
+"""Generateur du blog NetSecure en multi-pages (SEO)."""
+import os, re, html, shutil, json, glob
+from datetime import datetime, timezone
+import yaml, markdown as md_lib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CONTENT = os.path.join(HERE, "content")
+
+OUT = os.path.join(HERE, "site")
+DOMAIN = "https://www.chansangonga.com"
+BRAND = "NetSécure"
+AUTHOR = "CHANSA NGONGA Georges"
+SUB = "PAR CHANSA NGONGA GEORGES"
+EMAIL = "ngongachansa@umkmulungwishi1951.org"
+TEL = "+243974571721"
+TEL_AFF = "+243 974 571 721"
+WA = "243974571721"
+# Cloudflare Web Analytics : coller ici le jeton du tableau de bord Cloudflare.
+CF_TOKEN = ""
+# Editeur en ligne (Pages CMS) : adresse ouverte par la page /admin.
+CMS_URL = "https://app.pagescms.org/Chansa308/blog-netsecure"
+
+# -------------------- Articles (lus depuis content/articles/*.md) --------------------
+CAT_LABELS = {"reseaux": "Réseaux", "securite": "Sécurité",
+              "crypto": "Cryptographie", "audit": "Audit"}
+
+def parse_frontmatter(text):
+    """Separe le frontmatter YAML (entre ---) du corps."""
+    if text.startswith("﻿"):
+        text = text[1:]
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", text, re.DOTALL)
+    if not m:
+        return {}, text
+    meta = yaml.safe_load(m.group(1)) or {}
+    return meta, m.group(2)
+
+def _mots_lecture(txt):
+    n = len(re.findall(r"\w+", txt))
+    return f"{max(1, round(n / 200))} min"
+
+def load_articles():
+    arts = []
+    for path in glob.glob(os.path.join(CONTENT, "articles", "*.md")):
+        meta, body_md = parse_frontmatter(open(path, encoding="utf-8").read())
+        slug = meta.get("slug") or os.path.splitext(os.path.basename(path))[0]
+        cat = (meta.get("cat") or "reseaux").strip()
+        body_html = md_lib.markdown(body_md.strip(), extensions=["extra", "sane_lists"])
+        arts.append(dict(
+            slug=slug, cat=cat,
+            catLabel=meta.get("catLabel") or CAT_LABELS.get(cat, "Réseaux"),
+            date=str(meta.get("date", "")), iso=str(meta.get("iso", "")),
+            read=meta.get("read") or _mots_lecture(body_md),
+            title=meta.get("title", "Sans titre"),
+            excerpt=meta.get("excerpt", ""),
+            desc=meta.get("desc") or meta.get("excerpt", ""),
+            body=body_html))
+    # du plus recent au plus ancien
+    arts.sort(key=lambda a: a["iso"], reverse=True)
+    return arts
+
+ARTICLES = load_articles()
+
+THUMBS = {
+ "reseaux":"<svg viewBox='0 0 400 160' preserveAspectRatio='none'><rect width='400' height='160' fill='#e8f2fb'/><g stroke='#1b4b73' stroke-width='2' fill='#1b4b73'><circle cx='200' cy='80' r='10'/><circle cx='90' cy='45' r='7'/><circle cx='90' cy='115' r='7'/><circle cx='310' cy='45' r='7'/><circle cx='310' cy='115' r='7'/><line x1='200' y1='80' x2='90' y2='45' stroke-width='1.5'/><line x1='200' y1='80' x2='90' y2='115' stroke-width='1.5'/><line x1='200' y1='80' x2='310' y2='45' stroke-width='1.5'/><line x1='200' y1='80' x2='310' y2='115' stroke-width='1.5'/></g></svg>",
+ "securite":"<svg viewBox='0 0 400 160'><rect width='400' height='160' fill='#fdecea'/><path d='M200 35l44 18v26c0 26-18 44-44 51-26-7-44-25-44-51V53z' fill='none' stroke='#c0392b' stroke-width='3'/><path d='M184 88l12 12 22-24' fill='none' stroke='#c0392b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+ "crypto":"<svg viewBox='0 0 400 160'><rect width='400' height='160' fill='#eaf7ef'/><rect x='168' y='74' width='64' height='50' rx='6' fill='none' stroke='#1e8449' stroke-width='3'/><path d='M180 74v-12a20 20 0 0 1 40 0v12' fill='none' stroke='#1e8449' stroke-width='3'/><circle cx='200' cy='96' r='6' fill='#1e8449'/><rect x='197' y='98' width='6' height='14' fill='#1e8449'/></svg>",
+ "audit":"<svg viewBox='0 0 400 160'><rect width='400' height='160' fill='#fdf3e3'/><circle cx='188' cy='74' r='30' fill='none' stroke='#b8860b' stroke-width='4'/><line x1='210' y1='96' x2='236' y2='122' stroke='#b8860b' stroke-width='6' stroke-linecap='round'/><path d='M176 74l9 9 16-18' fill='none' stroke='#b8860b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+}
+
+LOGO = "<svg class='logo' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='{fill}'/><path d='M16 5l9 4v6c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V9z' fill='none' stroke='#34c5d6' stroke-width='2'/><circle cx='16' cy='14.5' r='2.4' fill='#34c5d6'/></svg>"
+
+WA_SVG = "<svg width='30' height='30' viewBox='0 0 24 24' fill='#fff'><path d='M.06 24l1.68-6.14A11.86 11.86 0 0 1 .16 11.9C.16 5.34 5.5 0 12.06 0a11.82 11.82 0 0 1 8.41 3.49 11.82 11.82 0 0 1 3.48 8.42c0 6.56-5.34 11.9-11.9 11.9a11.9 11.9 0 0 1-5.69-1.45L.06 24zM6.6 20.2l.36.21a9.88 9.88 0 0 0 5.03 1.38 9.9 9.9 0 0 0 9.88-9.88 9.9 9.9 0 0 0-16.9-7A9.82 9.82 0 0 0 2.14 11.9a9.86 9.86 0 0 0 1.51 5.26l.24.38-1 3.63 3.71-.97zM17.4 14.2c-.1-.17-.37-.27-.77-.47s-2.36-1.17-2.73-1.3-.63-.2-.9.2-1.03 1.3-1.26 1.56-.46.3-.86.1a9.7 9.7 0 0 1-2.86-1.76 10.7 10.7 0 0 1-1.98-2.46c-.2-.37-.02-.56.17-.76.18-.17.4-.46.6-.7.2-.23.26-.4.4-.66.13-.27.06-.5-.04-.7S6.4 5.65 6.23 5.25c-.26-.63-.52-.54-.77-.55l-.65-.01c-.23 0-.6.08-.9.43-.3.36-1.17 1.14-1.17 2.78s1.2 3.23 1.37 3.46c.17.23 2.36 3.6 5.72 5.05.8.34 1.42.55 1.9.7.8.26 1.53.22 2.1.14.64-.1 1.97-.8 2.25-1.58.28-.78.28-1.44.2-1.58z'/></svg>"
+
+
+def nav(base):
+    return f"""<header class="nav"><div class="wrap">
+  <a href="{base}index.html" class="brand">{LOGO.format(fill='#102841')}<span>{BRAND}<small>{SUB}</small></span></a>
+  <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false" onclick="var n=document.querySelector('nav.links'),o=n.classList.toggle('open');this.setAttribute('aria-expanded',o);this.setAttribute('aria-label',o?'Fermer le menu':'Ouvrir le menu');">&#9776;</button>
+  <nav class="links">
+    <a href="{base}index.html#articles">Articles</a>
+    <a href="{base}index.html#cours">Cours</a>
+    <a href="{base}index.html#veille">Veille sécurité</a>
+    <a href="{base}index.html#apropos">À propos</a>
+    <a href="{base}index.html#contact" class="cta">Me contacter</a>
+  </nav></div></header>"""
+
+
+def footer(base):
+    return f"""<footer><div class="wrap">
+  <a href="{base}index.html" class="brand">{LOGO.format(fill='#1b4b73')}<span>{BRAND}<small>{SUB}</small></span></a>
+  <div class="fnav"><a href="{base}index.html#articles">Articles</a><a href="{base}index.html#apropos">À propos</a><a href="{base}index.html#contact">Contact</a></div>
+  <div class="copy">© <span id="year"></span> {BRAND} · {AUTHOR} · www.chansangonga.com · Tous droits réservés</div>
+</div></footer>
+<a href="https://wa.me/{WA}" target="_blank" rel="noopener" aria-label="WhatsApp" class="wafloat">{WA_SVG}</a>
+<script>document.getElementById('year').textContent=new Date().getFullYear();
+function nc(){{document.querySelector('nav.links').classList.remove('open');}}
+document.querySelectorAll('nav.links a').forEach(a=>a.addEventListener('click',nc));</script>
+{_cf_analytics()}"""
+
+
+def _cf_analytics():
+    if not CF_TOKEN:
+        return ""
+    return ('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
+            f'data-cf-beacon=\'{{"token": "{CF_TOKEN}"}}\'></script>')
+
+
+def head(title, desc, canonical, base, extra="", og_type="website"):
+    return f"""<!doctype html><html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{html.escape(title)}</title>
+<meta name="description" content="{html.escape(desc)}">
+<meta name="author" content="{AUTHOR}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="{canonical}">
+<meta property="og:type" content="{og_type}">
+<meta property="og:site_name" content="{BRAND}">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="{html.escape(title)}">
+<meta property="og:description" content="{html.escape(desc)}">
+<meta property="og:url" content="{canonical}">
+<meta property="og:image" content="{DOMAIN}/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{BRAND} · blog de {AUTHOR}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{html.escape(title)}">
+<meta name="twitter:description" content="{html.escape(desc)}">
+<meta name="twitter:image" content="{DOMAIN}/og-image.png">
+<meta name="theme-color" content="#0b1d33">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1d33'/%3E%3Cpath d='M16 5l9 4v6c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V9z' fill='none' stroke='%2334c5d6' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="{DOMAIN}/og-image.png">
+<link rel="alternate" type="application/rss+xml" title="{BRAND} · Flux RSS" href="{DOMAIN}/feed.xml">
+<link rel="stylesheet" href="{base}style.css">
+{extra}</head><body>
+<a class="skip" href="#main">Aller au contenu</a>"""
+
+
+def card(a):
+    return f"""<a class="card" href="articles/{a['slug']}.html" aria-label="{html.escape(a['title'])}">
+  <div class="thumb" role="img" aria-label="Illustration {a['catLabel']}">{THUMBS[a['cat']]}</div>
+  <div class="body">
+    <span class="cat {a['cat']}">{a['catLabel']}</span>
+    <h3>{html.escape(a['title'])}</h3>
+    <p class="ex">{html.escape(a['excerpt'])}</p>
+    <div class="meta"><span>&#128197; {a['date']}</span><span>&#9201; {a['read']}</span></div>
+  </div></a>"""
+
+
+CONTACT = f"""<section class="block" id="contact"><div class="wrap">
+  <div class="sec-head"><div><h2><span class="bar"></span>Me contacter</h2>
+  <p>Pour une collaboration, une formation, un audit ou une question sur un article.</p></div></div>
+  <div class="contact-grid">
+    <div class="ci"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+      <div class="lbl">E-mail</div><a href="mailto:{EMAIL}">{EMAIL}</a></div>
+    <div class="ci"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+      <div class="lbl">Téléphone</div><a href="tel:{TEL}">{TEL_AFF}</a></div>
+    <div class="ci"><div class="ic" style="background:#e3f6ea;color:#1e8449"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M.06 24l1.68-6.14A11.86 11.86 0 0 1 .16 11.9C.16 5.34 5.5 0 12.06 0a11.82 11.82 0 0 1 8.41 3.49 11.82 11.82 0 0 1 3.48 8.42c0 6.56-5.34 11.9-11.9 11.9a11.9 11.9 0 0 1-5.69-1.45L.06 24zM6.6 20.2l.36.21a9.88 9.88 0 0 0 5.03 1.38 9.9 9.9 0 0 0 9.88-9.88 9.9 9.9 0 0 0-16.9-7A9.82 9.82 0 0 0 2.14 11.9a9.86 9.86 0 0 0 1.51 5.26l.24.38-1 3.63 3.71-.97zM17.4 14.2c-.1-.17-.37-.27-.77-.47s-2.36-1.17-2.73-1.3-.63-.2-.9.2-1.03 1.3-1.26 1.56-.46.3-.86.1a9.7 9.7 0 0 1-2.86-1.76 10.7 10.7 0 0 1-1.98-2.46c-.2-.37-.02-.56.17-.76.18-.17.4-.46.6-.7.2-.23.26-.4.4-.66.13-.27.06-.5-.04-.7S6.4 5.65 6.23 5.25c-.26-.63-.52-.54-.77-.55l-.65-.01c-.23 0-.6.08-.9.43-.3.36-1.17 1.14-1.17 2.78s1.2 3.23 1.37 3.46c.17.23 2.36 3.6 5.72 5.05.8.34 1.42.55 1.9.7.8.26 1.53.22 2.1.14.64-.1 1.97-.8 2.25-1.58.28-.78.28-1.44.2-1.58z"/></svg></div>
+      <div class="lbl">WhatsApp</div><a href="https://wa.me/{WA}" target="_blank" rel="noopener">{TEL_AFF}</a></div>
+    <div class="ci"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div>
+      <div class="lbl">Site web</div><a href="https://www.chansangonga.com" target="_blank" rel="noopener">www.chansangonga.com</a></div>
+  </div></div></section>"""
+
+ABOUT = f"""<section class="block about" id="apropos"><div class="wrap"><div class="about-grid">
+  <div class="avatar">CG</div>
+  <div><h2>À propos</h2><div class="role">Expert en réseaux informatiques et sécurité réseau</div>
+  <p><strong>{AUTHOR}</strong> est enseignant et expert en réseaux informatiques et sécurité réseau. Titulaire d'un master en sciences de l'ingénieur (option computer sciences), il conçoit des architectures réseau, forme aux bonnes pratiques de sécurité et accompagne les organisations dans l'audit de leur système d'information.</p>
+  <p>Ce blog rassemble ses publications et ressources pédagogiques autour des réseaux, de la sécurité, de la cryptographie et de l'audit.</p>
+  <div class="tags"><span>Conception d'architectures réseau</span><span>Sécurité des SI</span><span>Cryptographie</span><span>Audit informatique</span><span>Pare-feu &amp; VPN</span></div></div>
+</div></div></section>"""
+
+COURS_ITEMS = [
+ ("reseaux", "Réseaux", "Conception des architectures réseaux",
+  "Concevoir des réseaux fiables et évolutifs : méthodologie, cycle PPDIOO, approche top-down et modélisation."),
+ ("securite", "Sécurité", "Sécurité informatique",
+  "Approche défensive (CEH, CompTIA) : menaces, défense en profondeur et bonnes pratiques de protection."),
+ ("crypto", "Cryptographie", "Initiation à la cryptographie",
+  "Chiffrement symétrique et asymétrique, fonctions de hachage, signatures numériques et PKI."),
+ ("audit", "Audit", "Audit informatique",
+  "Méthode d'audit des systèmes d'information : périmètre, analyse des écarts, recommandations et suivi."),
+ ("reseaux", "Réseaux", "Télématique",
+  "Réseaux de télécommunications : couches physique et liaison, supports et transmission des données."),
+ ("audit", "Méthode", "Méthodologie de la recherche",
+  "Types de recherche, méthodes scientifiques et rédaction d'un travail de recherche structuré."),
+]
+
+def _cours_card(cat, lbl, titre, desc):
+    return (f'<div class="ccard"><span class="cat {cat}">{html.escape(lbl)}</span>'
+            f'<h3>{html.escape(titre)}</h3><p>{html.escape(desc)}</p>'
+            f'<a class="more" href="#contact">Demander les supports →</a></div>')
+
+COURS = f"""<section class="block alt" id="cours"><div class="wrap">
+  <div class="sec-head"><div><h2><span class="bar"></span>Cours &amp; formations</h2>
+  <p>Les enseignements et formations assurés par {AUTHOR}, en réseaux, sécurité et informatique.</p></div></div>
+  <div class="grid">{''.join(_cours_card(*c) for c in COURS_ITEMS)}</div>
+</div></section>"""
+
+def load_veille():
+    items = []
+    for path in glob.glob(os.path.join(CONTENT, "veille", "*.md")):
+        meta, body = parse_frontmatter(open(path, encoding="utf-8").read())
+        items.append((meta.get("order", 0), str(meta.get("date", "")),
+                      meta.get("title", ""), body.strip()))
+    items.sort(key=lambda x: x[0], reverse=True)
+    return [(d, t, x) for _, d, t, x in items]
+
+VEILLE_ITEMS = load_veille()
+
+def _veille_item(date, titre, txt):
+    return (f'<div class="vitem"><div class="vdate">{html.escape(date)}</div>'
+            f'<h3>{html.escape(titre)}</h3><p>{html.escape(txt)}</p></div>')
+
+VEILLE = f"""<section class="block" id="veille"><div class="wrap">
+  <div class="sec-head"><div><h2><span class="bar"></span>Veille en sécurité</h2>
+  <p>Bulletins et bonnes pratiques pour rester informé des menaces et protéger votre système d'information. Mis à jour régulièrement.</p></div></div>
+  <div class="veille-list">{''.join(_veille_item(*v) for v in VEILLE_ITEMS)}</div>
+</div></section>"""
+
+
+def build_index():
+    cards = "\n".join(card(a) for a in ARTICLES)
+    hero = f"""<section class="hero"><div class="wrap">
+  <span class="eyebrow">{BRAND} · Blog professionnel</span>
+  <h1>Réseaux, sécurité et <span class="accent">cryptographie</span>, expliqués avec méthode.</h1>
+  <p class="lead">Articles, analyses et retours d'expérience sur la conception des architectures réseau, la sécurité des systèmes d'information, la cryptographie et l'audit informatique.</p>
+  <div class="chips"><span class="chip"><i></i> Réseaux</span><span class="chip"><i></i> Sécurité</span><span class="chip"><i></i> Cryptographie</span><span class="chip"><i></i> Audit</span></div>
+  <div class="hero-actions"><a href="#articles" class="btn primary">Lire les articles →</a><a href="#apropos" class="btn ghost">À propos de l'auteur</a></div>
+</div></section>"""
+    arts = f"""<section class="block" id="articles"><div class="wrap">
+  <div class="sec-head"><div><h2><span class="bar"></span>Derniers articles</h2>
+  <p>Des contenus clairs et appliqués, pensés pour les étudiants, les administrateurs et les professionnels de la sécurité.</p></div></div>
+  <div class="grid">{cards}</div></div></section>"""
+    site_ld = ('{"@context":"https://schema.org","@type":"WebSite",'
+               f'"name":"{BRAND}","url":"{DOMAIN}/",'
+               f'"inLanguage":"fr","author":{{"@type":"Person","name":"{AUTHOR}"}}}}')
+    person_ld = ('{"@context":"https://schema.org","@type":"Person",'
+                 f'"name":"{AUTHOR}","url":"{DOMAIN}/",'
+                 '"jobTitle":"Expert en réseaux informatiques et sécurité réseau",'
+                 '"knowsAbout":["Réseaux informatiques","Sécurité des systèmes d\'information","Cryptographie","Audit informatique"],'
+                 f'"email":"mailto:{EMAIL}","telephone":"{TEL}",'
+                 f'"sameAs":["{DOMAIN}/"]}}')
+    extra = (f'<script type="application/ld+json">{site_ld}</script>\n'
+             f'<script type="application/ld+json">{person_ld}</script>\n')
+    doc = (head(f"{BRAND} · Réseaux, Sécurité & Cryptographie | {AUTHOR}",
+                f"{BRAND}, le blog professionnel de {AUTHOR} : articles sur les réseaux, la sécurité, la cryptographie et l'audit informatique.",
+                DOMAIN + "/", "", extra)
+           + nav("") + '<main id="main">' + hero + arts + COURS + VEILLE + ABOUT + CONTACT + '</main>' + footer("") + "</body></html>")
+    open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(doc)
+
+
+def build_article(a):
+    canonical = f"{DOMAIN}/articles/{a['slug']}.html"
+    ld = ('{"@context":"https://schema.org","@type":"BlogPosting",'
+          f'"headline":"{html.escape(a["title"])}","datePublished":"{a["iso"]}","dateModified":"{a["iso"]}",'
+          f'"inLanguage":"fr","articleSection":"{a["catLabel"]}",'
+          f'"image":"{DOMAIN}/og-image.png",'
+          f'"author":{{"@type":"Person","name":"{AUTHOR}","url":"{DOMAIN}/"}},'
+          f'"publisher":{{"@type":"Organization","name":"{BRAND}","url":"{DOMAIN}/"}},'
+          f'"mainEntityOfPage":"{canonical}","description":"{html.escape(a["desc"])}"}}')
+    bread = ('{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":['
+             f'{{"@type":"ListItem","position":1,"name":"Accueil","item":"{DOMAIN}/"}},'
+             f'{{"@type":"ListItem","position":2,"name":"Articles","item":"{DOMAIN}/#articles"}},'
+             f'{{"@type":"ListItem","position":3,"name":{json.dumps(a["title"], ensure_ascii=False)},"item":"{canonical}"}}]}}')
+    extra = (f'<script type="application/ld+json">{ld}</script>\n'
+             f'<script type="application/ld+json">{bread}</script>\n')
+    # autres articles
+    autres = [x for x in ARTICLES if x["slug"] != a["slug"]][:3]
+    autres_html = "\n".join(
+        f'<a class="rel" href="{x["slug"]}.html"><span class="cat {x["cat"]}">{x["catLabel"]}</span><strong>{html.escape(x["title"])}</strong></a>'
+        for x in autres)
+    # precedent / suivant (ordre de la liste = du plus recent au plus ancien)
+    idx = next(i for i, x in enumerate(ARTICLES) if x["slug"] == a["slug"])
+    prev_a = ARTICLES[idx - 1] if idx > 0 else None            # plus recent
+    next_a = ARTICLES[idx + 1] if idx < len(ARTICLES) - 1 else None  # plus ancien
+    pn = []
+    if next_a:
+        pn.append(f'<a class="pn prev" href="{next_a["slug"]}.html"><span>← Article précédent</span><strong>{html.escape(next_a["title"])}</strong></a>')
+    else:
+        pn.append('<span class="pn disabled"></span>')
+    if prev_a:
+        pn.append(f'<a class="pn next" href="{prev_a["slug"]}.html"><span>Article suivant →</span><strong>{html.escape(prev_a["title"])}</strong></a>')
+    else:
+        pn.append('<span class="pn disabled"></span>')
+    pn_html = f'<nav class="prevnext" aria-label="Navigation entre articles">{"".join(pn)}</nav>'
+    crumb = (f'<nav class="crumb" aria-label="Fil d\'Ariane"><a href="../index.html">Accueil</a>'
+             f'<span>›</span><a href="../index.html#articles">Articles</a>'
+             f'<span>›</span><span aria-current="page">{a["catLabel"]}</span></nav>')
+    art = f"""<div class="progress" id="prog"></div>
+<main id="main"><article class="article-top"><div class="article-wrap">
+  {crumb}
+  <span class="cat {a['cat']}">{a['catLabel']}</span>
+  <h1>{html.escape(a['title'])}</h1>
+  <div class="am011"><span>&#128197; {a['date']}</span><span>&#9201; {a['read']} de lecture</span><span>Par {AUTHOR}</span></div>
+  <div class="article-body">{a['body']}</div>
+  <div class="share"><span>Partager :</span>
+    <a href="https://wa.me/?text={canonical}" target="_blank" rel="noopener">WhatsApp</a>
+    <a href="https://www.facebook.com/sharer/sharer.php?u={canonical}" target="_blank" rel="noopener">Facebook</a>
+    <a href="https://www.linkedin.com/sharing/share-offsite/?url={canonical}" target="_blank" rel="noopener">LinkedIn</a>
+  </div>
+  {pn_html}
+  <div class="rel-wrap"><h3>À lire aussi</h3><div class="rel-grid">{autres_html}</div></div>
+  <a class="back" href="../index.html#articles">← Tous les articles</a>
+</div></article></main>
+<script>(function(){{var p=document.getElementById('prog');function u(){{var h=document.documentElement,sc=h.scrollTop||document.body.scrollTop,mx=(h.scrollHeight-h.clientHeight)||1;p.style.width=(sc/mx*100)+'%';}}window.addEventListener('scroll',u,{{passive:true}});u();}})();</script>"""
+    doc = (head(f"{a['title']} | {BRAND}", a['desc'], canonical, "../", extra, og_type="article")
+           + nav("../") + art + footer("../") + "</body></html>")
+    open(os.path.join(OUT, "articles", f"{a['slug']}.html"), "w", encoding="utf-8").write(doc)
+
+
+# -------------------- CSS --------------------
+CSS = open(os.path.join(HERE, "style.css"), encoding="utf-8").read()
+
+
+MOIS = {"janvier":"01","février":"02","mars":"03","avril":"04","mai":"05","juin":"06",
+        "juillet":"07","août":"08","septembre":"09","octobre":"10","novembre":"11","décembre":"12"}
+JOURS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
+MOIS_EN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+
+def rfc822(iso):
+    d = datetime.strptime(iso, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    return f"{JOURS[d.weekday()]}, {d.day:02d} {MOIS_EN[d.month-1]} {d.year} 09:00:00 +0000"
+
+def build_404():
+    body = """<main id="main"><section class="hero" style="min-height:60vh">
+<div class="wrap" style="text-align:center">
+  <span class="eyebrow">Erreur 404</span>
+  <h1>Cette page est introuvable</h1>
+  <p class="lead" style="margin-left:auto;margin-right:auto">La page que vous cherchez n'existe pas ou a été déplacée.</p>
+  <div class="hero-actions" style="justify-content:center">
+    <a href="/" class="btn primary">Retour à l'accueil →</a>
+    <a href="/#articles" class="btn ghost">Voir les articles</a>
+  </div>
+</div></section></main>"""
+    doc = (head(f"Page introuvable | {BRAND}", "La page demandée est introuvable.", DOMAIN + "/404.html", "")
+           + nav("") + body + footer("") + "</body></html>")
+    open(os.path.join(OUT, "404.html"), "w", encoding="utf-8").write(doc)
+
+
+def build_feed():
+    now = datetime.now(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S +0000")
+    items = []
+    for a in ARTICLES:
+        link = f"{DOMAIN}/articles/{a['slug']}.html"
+        items.append(
+            "    <item>\n"
+            f"      <title>{html.escape(a['title'])}</title>\n"
+            f"      <link>{link}</link>\n"
+            f"      <guid isPermaLink=\"true\">{link}</guid>\n"
+            f"      <category>{html.escape(a['catLabel'])}</category>\n"
+            f"      <pubDate>{rfc822(a['iso'])}</pubDate>\n"
+            f"      <description>{html.escape(a['desc'])}</description>\n"
+            "    </item>")
+    feed = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n  <channel>\n'
+            f"    <title>{BRAND} · {AUTHOR}</title>\n"
+            f"    <link>{DOMAIN}/</link>\n"
+            f'    <atom:link href="{DOMAIN}/feed.xml" rel="self" type="application/rss+xml"/>\n'
+            "    <description>Réseaux, sécurité, cryptographie et audit informatique.</description>\n"
+            "    <language>fr</language>\n"
+            f"    <lastBuildDate>{now}</lastBuildDate>\n"
+            + "\n".join(items) +
+            "\n  </channel>\n</rss>\n")
+    open(os.path.join(OUT, "feed.xml"), "w", encoding="utf-8").write(feed)
+
+
+def main():
+    if os.path.isdir(OUT):
+        shutil.rmtree(OUT)
+    os.makedirs(os.path.join(OUT, "articles"))
+    open(os.path.join(OUT, "style.css"), "w", encoding="utf-8").write(CSS)
+    build_index()
+    for a in ARTICLES:
+        build_article(a)
+    build_404()
+    build_feed()
+    # image de partage
+    shutil.copy(os.path.join(HERE, "og-image.png"), os.path.join(OUT, "og-image.png"))
+    # page /admin : redirige vers l'editeur en ligne (Pages CMS)
+    os.makedirs(os.path.join(OUT, "admin"), exist_ok=True)
+    admin_html = (
+        '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
+        '<meta name="robots" content="noindex">'
+        '<meta http-equiv="refresh" content="0; url=' + CMS_URL + '">'
+        '<title>Administration ' + BRAND + '</title></head><body>'
+        '<p>Redirection vers l\'editeur en ligne... '
+        '<a href="' + CMS_URL + '">Cliquez ici si rien ne se passe</a>.</p>'
+        '</body></html>')
+    open(os.path.join(OUT, "admin", "index.html"), "w", encoding="utf-8").write(admin_html)
+    # en-tetes de securite pour Cloudflare Pages
+    open(os.path.join(OUT, "_headers"), "w").write(
+        "/*\n"
+        "  X-Content-Type-Options: nosniff\n"
+        "  X-Frame-Options: SAMEORIGIN\n"
+        "  Referrer-Policy: strict-origin-when-cross-origin\n"
+        "  Permissions-Policy: geolocation=(), camera=(), microphone=()\n"
+        "  Strict-Transport-Security: max-age=31536000; includeSubDomains\n")
+    # robots.txt + sitemap (avec lastmod)
+    open(os.path.join(OUT, "robots.txt"), "w").write(
+        f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n")
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+          f"  <url><loc>{DOMAIN}/</loc><lastmod>{today}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>"]
+    for a in ARTICLES:
+        sm.append(f"  <url><loc>{DOMAIN}/articles/{a['slug']}.html</loc>"
+                  f"<lastmod>{a['iso']}</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>")
+    sm.append("</urlset>")
+    open(os.path.join(OUT, "sitemap.xml"), "w").write("\n".join(sm))
+    print("OK ->", OUT)
+    for root, _, files in os.walk(OUT):
+        for f in files:
+            print(" ", os.path.relpath(os.path.join(root, f), OUT))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,101 @@
+media:
+  input: content/uploads
+  output: /uploads
+
+content:
+  - name: articles
+    label: Articles
+    type: collection
+    path: content/articles
+    filename: '{fields.slug}.md'
+    view:
+      fields:
+        - title
+        - cat
+        - iso
+      sort:
+        - iso
+      default:
+        sort: iso
+        order: desc
+    fields:
+      - name: title
+        label: Titre de l'article
+        type: string
+        required: true
+      - name: slug
+        label: Adresse (slug URL, sans espaces ni accents)
+        type: string
+        required: true
+        description: "Exemple : securiser-un-reseau-wifi"
+      - name: cat
+        label: Catégorie
+        type: select
+        required: true
+        options:
+          values:
+            - { value: reseaux, label: Réseaux }
+            - { value: securite, label: Sécurité }
+            - { value: crypto, label: Cryptographie }
+            - { value: audit, label: Audit }
+      - name: catLabel
+        label: Catégorie (texte affiché)
+        type: string
+        description: "Réseaux, Sécurité, Cryptographie, Audit, Méthode..."
+      - name: date
+        label: Date affichée (texte)
+        type: string
+        description: "Exemple : 14 décembre 2026"
+      - name: iso
+        label: Date de tri (AAAA-MM-JJ)
+        type: date
+        options:
+          format: yyyy-MM-dd
+        required: true
+      - name: read
+        label: Temps de lecture
+        type: string
+        description: "Exemple : 6 min (laisser vide pour un calcul automatique)"
+      - name: excerpt
+        label: Résumé court (carte d'accueil)
+        type: text
+      - name: desc
+        label: Description SEO (Google, réseaux sociaux)
+        type: text
+      - name: body
+        label: Contenu de l'article
+        type: rich-text
+        required: true
+
+  - name: veille
+    label: Veille en sécurité
+    type: collection
+    path: content/veille
+    filename: '{fields.title}.md'
+    view:
+      fields:
+        - title
+        - date
+        - order
+      sort:
+        - order
+      default:
+        sort: order
+        order: desc
+    fields:
+      - name: title
+        label: Titre du bulletin
+        type: string
+        required: true
+      - name: date
+        label: Date affichée
+        type: string
+        description: "Exemple : Décembre 2026"
+      - name: order
+        label: Ordre (nombre : plus grand = affiché en premier)
+        type: number
+        required: true
+      - name: body
+        label: Texte du bulletin
+        type: text
+        required: true
