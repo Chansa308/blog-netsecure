@@ -32,5 +32,5 @@ jobs:
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          accountId: 242e6fd85cfca5238fa51d6783872b6f
           command: pages deploy site --project-name=netsecure --branch=main
