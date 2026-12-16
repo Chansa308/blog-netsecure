@@ -1,0 +1,65 @@
+<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Modération des commentaires · NetSécure</title>
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<div class="mod-wrap">
+  <h1>Modération des commentaires</h1>
+  <p style="color:#6b7c90">Validez ou supprimez les commentaires en attente.</p>
+  <div id="login" class="mod-login">
+    <label for="tok"><strong>Jeton de modération</strong></label>
+    <input type="password" id="tok" placeholder="Votre jeton secret" style="width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #d3dce6;border-radius:9px;margin:10px 0">
+    <button class="btn primary" id="go">Se connecter</button>
+    <span id="lmsg" style="margin-left:12px;color:#e23b3b"></span>
+  </div>
+  <div id="panel" hidden>
+    <p><button class="btn ghost" id="reload">Rafraîchir</button>
+       <button class="btn ghost" id="logout">Se déconnecter</button>
+       <span id="pmsg" style="margin-left:10px;color:#1b7f8c"></span></p>
+    <div id="list"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var KEY='netsecure_mod_token';
+  function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+  function tok(){return sessionStorage.getItem(KEY)||'';}
+  var login=document.getElementById('login'),panel=document.getElementById('panel'),
+      list=document.getElementById('list'),pmsg=document.getElementById('pmsg');
+  function hdr(){return {'authorization':'Bearer '+tok()};}
+  function show(ok){login.hidden=ok;panel.hidden=!ok;}
+  function load(){
+    pmsg.textContent='Chargement…';
+    fetch('https://netsecure-api.chansangonga5.workers.dev/api/moderate',{headers:hdr()}).then(function(r){
+      if(r.status===401){sessionStorage.removeItem(KEY);show(false);document.getElementById('lmsg').textContent='Jeton incorrect.';throw 0;}
+      return r.json();
+    }).then(function(d){
+      var items=(d&&d.pending)||[];pmsg.textContent=items.length+' en attente';
+      if(!items.length){list.innerHTML='<p style="color:#6b7c90">Aucun commentaire en attente.</p>';return;}
+      list.innerHTML=items.map(function(c){
+        return '<div class="mod-item" data-id="'+c.id+'"><div class="c-head"><strong>'+esc(c.name)+'</strong><span>'+esc(c.created_at)+'</span></div>'+
+        '<div class="mod-meta">Article : '+esc(c.slug)+'</div><p>'+esc(c.body)+'</p>'+
+        '<button class="btn ok" data-a="approve">Approuver</button>'+
+        '<button class="btn no" data-a="reject">Supprimer</button></div>';
+      }).join('');
+    }).catch(function(){});
+  }
+  function act(id,action){
+    fetch('https://netsecure-api.chansangonga5.workers.dev/api/moderate',{method:'POST',headers:Object.assign({'content-type':'application/json'},hdr()),
+      body:JSON.stringify({id:id,action:action})}).then(function(r){return r.json();}).then(function(){load();});
+  }
+  document.getElementById('go').onclick=function(){
+    var v=document.getElementById('tok').value.trim();
+    if(!v)return;sessionStorage.setItem(KEY,v);document.getElementById('lmsg').textContent='';show(true);load();
+  };
+  document.getElementById('reload').onclick=load;
+  document.getElementById('logout').onclick=function(){sessionStorage.removeItem(KEY);show(false);};
+  list.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-a]');if(!b)return;
+    var item=b.closest('.mod-item');act(parseInt(item.dataset.id,10),b.dataset.a);
+  });
+  if(tok()){show(true);load();}else{show(false);}
+})();
+</script>
+</body></html>

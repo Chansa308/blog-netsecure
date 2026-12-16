@@ -1,0 +1,125 @@
+<!doctype html><html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VLAN et segmentation : limiter les mouvements latéraux | NetSécure</title>
+<meta name="description" content="VLAN et segmentation réseau : isoler les zones, appliquer une matrice de flux et confiner un attaquant pour limiter les mouvements latéraux.">
+<meta name="author" content="CHANSA NGONGA Georges">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://www.chansangonga.com/articles/vlan-segmentation.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="NetSécure">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="VLAN et segmentation : limiter les mouvements latéraux | NetSécure">
+<meta property="og:description" content="VLAN et segmentation réseau : isoler les zones, appliquer une matrice de flux et confiner un attaquant pour limiter les mouvements latéraux.">
+<meta property="og:url" content="https://www.chansangonga.com/articles/vlan-segmentation.html">
+<meta property="og:image" content="https://www.chansangonga.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="NetSécure · blog de CHANSA NGONGA Georges">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="VLAN et segmentation : limiter les mouvements latéraux | NetSécure">
+<meta name="twitter:description" content="VLAN et segmentation réseau : isoler les zones, appliquer une matrice de flux et confiner un attaquant pour limiter les mouvements latéraux.">
+<meta name="twitter:image" content="https://www.chansangonga.com/og-image.png">
+<meta name="theme-color" content="#0b1d33">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1d33'/%3E%3Cpath d='M16 5l9 4v6c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V9z' fill='none' stroke='%2334c5d6' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="https://www.chansangonga.com/og-image.png">
+<link rel="alternate" type="application/rss+xml" title="NetSécure · Flux RSS" href="https://www.chansangonga.com/feed.xml">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"VLAN et segmentation : limiter les mouvements latéraux","datePublished":"2026-11-18","dateModified":"2026-11-18","inLanguage":"fr","articleSection":"Sécurité","image":"https://www.chansangonga.com/og-image.png","author":{"@type":"Person","name":"CHANSA NGONGA Georges","url":"https://www.chansangonga.com/"},"publisher":{"@type":"Organization","name":"NetSécure","url":"https://www.chansangonga.com/"},"mainEntityOfPage":"https://www.chansangonga.com/articles/vlan-segmentation.html","description":"VLAN et segmentation réseau : isoler les zones, appliquer une matrice de flux et confiner un attaquant pour limiter les mouvements latéraux."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://www.chansangonga.com/"},{"@type":"ListItem","position":2,"name":"Articles","item":"https://www.chansangonga.com/#articles"},{"@type":"ListItem","position":3,"name":"VLAN et segmentation : limiter les mouvements latéraux","item":"https://www.chansangonga.com/articles/vlan-segmentation.html"}]}</script>
+</head><body>
+<a class="skip" href="#main">Aller au contenu</a><header class="nav"><div class="wrap">
+  <a href="../index.html" class="brand"><svg class='logo' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='#102841'/><path d='M16 5l9 4v6c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V9z' fill='none' stroke='#34c5d6' stroke-width='2'/><circle cx='16' cy='14.5' r='2.4' fill='#34c5d6'/></svg><span>NetSécure<small>PAR CHANSA NGONGA GEORGES</small></span></a>
+  <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false" onclick="var n=document.querySelector('nav.links'),o=n.classList.toggle('open');this.setAttribute('aria-expanded',o);this.setAttribute('aria-label',o?'Fermer le menu':'Ouvrir le menu');">&#9776;</button>
+  <nav class="links">
+    <a href="../index.html#articles">Articles</a>
+    <a href="../index.html#cours">Cours</a>
+    <a href="../index.html#veille">Veille sécurité</a>
+    <a href="../index.html#apropos">À propos</a>
+    <a href="../index.html#contact" class="cta">Me contacter</a>
+  </nav></div></header><div class="progress" id="prog"></div>
+<main id="main"><article class="article-top"><div class="article-wrap">
+  <nav class="crumb" aria-label="Fil d'Ariane"><a href="../index.html">Accueil</a><span>›</span><a href="../index.html#articles">Articles</a><span>›</span><span aria-current="page">Sécurité</span></nav>
+  <span class="cat securite">Sécurité</span>
+  <h1>VLAN et segmentation : limiter les mouvements latéraux</h1>
+  <div class="am011"><span>&#128197; 18 novembre 2026</span><span>&#9201; 5 min de lecture</span><span class="views" id="views-stat" hidden>&#128065; <b id="views-n">—</b> vues</span><span>Par CHANSA NGONGA Georges</span></div>
+  <div class="article-body"><p>Un réseau où tout le monde partage le même segment est simple, mais dangereux : un seul poste compromis peut atteindre tous les autres. La <strong>segmentation</strong> répond à ce risque.</p>
+<h2>Le principe des VLAN</h2>
+<p>Un VLAN (réseau local virtuel) isole logiquement un groupe d'équipements. On sépare ainsi l'administration, les serveurs, les utilisateurs, les invités et la téléphonie, chacun avec son propre niveau de confiance.</p>
+<h2>Le rôle du pare-feu</h2>
+<p>Entre deux VLAN, rien ne passe sans une règle explicite. C'est le routeur ou le pare-feu qui applique la <strong>matrice de flux</strong> : qui a le droit de parler à qui, et sur quels ports.</p>
+<blockquote>
+<p>Isoler le réseau invité des réseaux internes est un réflexe de base : c'est souvent la zone la moins fiable.</p>
+</blockquote>
+<h2>Le bénéfice</h2>
+<p>En cas d'incident, la segmentation <strong>confine</strong> l'attaquant à une zone et l'empêche de rebondir vers les ressources critiques. C'est l'une des mesures au meilleur rapport entre effort et gain de sécurité.</p></div>
+  <div class="share"><span>Partager :</span>
+    <a href="https://wa.me/?text=https://www.chansangonga.com/articles/vlan-segmentation.html" target="_blank" rel="noopener">WhatsApp</a>
+    <a href="https://www.facebook.com/sharer/sharer.php?u=https://www.chansangonga.com/articles/vlan-segmentation.html" target="_blank" rel="noopener">Facebook</a>
+    <a href="https://www.linkedin.com/sharing/share-offsite/?url=https://www.chansangonga.com/articles/vlan-segmentation.html" target="_blank" rel="noopener">LinkedIn</a>
+  </div>
+  <nav class="prevnext" aria-label="Navigation entre articles"><span class="pn disabled"></span><a class="pn next" href="pfsense-pare-feu-pme.html"><span>Article suivant →</span><strong>pfSense : un pare-feu open source pour les PME</strong></a></nav>
+  <section class="comments" id="comments" data-slug="vlan-segmentation">
+    <h3>Commentaires (<span id="c-count">0</span>)</h3>
+    <div id="c-list" class="c-list"><p class="c-empty">Chargement des commentaires…</p></div>
+    <form id="c-form" class="c-form" autocomplete="off">
+      <h4>Laisser un commentaire</h4>
+      <div class="c-row">
+        <input type="text" id="c-name" name="name" placeholder="Votre nom" maxlength="60" required>
+      </div>
+      <textarea id="c-body" name="body" rows="4" placeholder="Votre message…" maxlength="2000" required></textarea>
+      <input type="text" id="c-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+      <div class="c-actions">
+        <button type="submit" class="btn primary">Publier mon commentaire</button>
+        <span id="c-msg" class="c-msg" role="status"></span>
+      </div>
+      <p class="c-note">Les commentaires sont relus avant publication.</p>
+    </form>
+  </section>
+  <div class="rel-wrap"><h3>À lire aussi</h3><div class="rel-grid"><a class="rel" href="faille-nemesiis-microsoft-asp-net.html"><span class="cat securite">Sécurité</span><strong>NemesIIS : la faille Microsoft qui a mis l&#x27;ANSSI en alerte</strong></a>
+<a class="rel" href="concevoir-architecture-reseau-sure.html"><span class="cat reseaux">Réseaux</span><strong>Concevoir une architecture réseau sûre : les principes essentiels</strong></a>
+<a class="rel" href="introduction-cryptographie.html"><span class="cat crypto">Cryptographie</span><strong>Introduction à la cryptographie : symétrique, asymétrique et hachage</strong></a></div></div>
+  <a class="back" href="../index.html#articles">← Tous les articles</a>
+</div></article></main>
+<script>
+(function(){var p=document.getElementById('prog');function u(){var h=document.documentElement,sc=h.scrollTop||document.body.scrollTop,mx=(h.scrollHeight-h.clientHeight)||1;p.style.width=(sc/mx*100)+'%';}window.addEventListener('scroll',u,{passive:true});u();})();
+(function(){
+  var API="https://netsecure-api.chansangonga5.workers.dev";
+  var slug=document.getElementById('comments').dataset.slug;
+  function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+  // --- vues ---
+  fetch(API+'/api/views?slug='+encodeURIComponent(slug)).then(function(r){return r.json();}).then(function(d){
+    if(d&&typeof d.count==='number'){document.getElementById('views-n').textContent=d.count.toLocaleString('fr-FR');document.getElementById('views-stat').hidden=false;}
+  }).catch(function(){});
+  // --- commentaires ---
+  var list=document.getElementById('c-list'),count=document.getElementById('c-count');
+  function fmt(s){try{return new Date((s||'').replace(' ','T')+'Z').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});}catch(e){return '';}}
+  function render(items){
+    count.textContent=items.length;
+    if(!items.length){list.innerHTML='<p class="c-empty">Soyez le premier à commenter cet article.</p>';return;}
+    list.innerHTML=items.map(function(c){return '<div class="c-item"><div class="c-head"><strong>'+esc(c.name)+'</strong><span>'+fmt(c.created_at)+'</span></div><p>'+esc(c.body)+'</p></div>';}).join('');
+  }
+  fetch(API+'/api/comments?slug='+encodeURIComponent(slug)).then(function(r){return r.json();}).then(function(d){render((d&&d.comments)||[]);}).catch(function(){list.innerHTML='<p class="c-empty">Les commentaires ne sont pas disponibles pour le moment.</p>';});
+  // --- envoi ---
+  var form=document.getElementById('c-form'),msg=document.getElementById('c-msg');
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var payload={slug:slug,name:document.getElementById('c-name').value,body:document.getElementById('c-body').value,website:document.getElementById('c-website').value};
+    if(payload.name.trim().length<2||payload.body.trim().length<2){msg.textContent='Merci de remplir votre nom et votre message.';return;}
+    msg.textContent='Envoi…';
+    fetch(API+'/api/comments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}).then(function(r){return r.json();}).then(function(d){
+      if(d&&d.ok){msg.textContent='Merci ! Votre commentaire sera publié après validation.';form.reset();}
+      else{msg.textContent=(d&&d.error)||'Échec de l\'envoi.';}
+    }).catch(function(){msg.textContent='Échec de l\'envoi. Réessayez plus tard.';});
+  });
+})();
+</script><footer><div class="wrap">
+  <a href="../index.html" class="brand"><svg class='logo' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='#1b4b73'/><path d='M16 5l9 4v6c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V9z' fill='none' stroke='#34c5d6' stroke-width='2'/><circle cx='16' cy='14.5' r='2.4' fill='#34c5d6'/></svg><span>NetSécure<small>PAR CHANSA NGONGA GEORGES</small></span></a>
+  <div class="fnav"><a href="../index.html#articles">Articles</a><a href="../index.html#apropos">À propos</a><a href="../index.html#contact">Contact</a></div>
+  <div class="copy">© <span id="year"></span> NetSécure · CHANSA NGONGA Georges · www.chansangonga.com · Tous droits réservés</div>
+</div></footer>
+<a href="https://wa.me/243974571721" target="_blank" rel="noopener" aria-label="WhatsApp" class="wafloat"><svg width='30' height='30' viewBox='0 0 24 24' fill='#fff'><path d='M.06 24l1.68-6.14A11.86 11.86 0 0 1 .16 11.9C.16 5.34 5.5 0 12.06 0a11.82 11.82 0 0 1 8.41 3.49 11.82 11.82 0 0 1 3.48 8.42c0 6.56-5.34 11.9-11.9 11.9a11.9 11.9 0 0 1-5.69-1.45L.06 24zM6.6 20.2l.36.21a9.88 9.88 0 0 0 5.03 1.38 9.9 9.9 0 0 0 9.88-9.88 9.9 9.9 0 0 0-16.9-7A9.82 9.82 0 0 0 2.14 11.9a9.86 9.86 0 0 0 1.51 5.26l.24.38-1 3.63 3.71-.97zM17.4 14.2c-.1-.17-.37-.27-.77-.47s-2.36-1.17-2.73-1.3-.63-.2-.9.2-1.03 1.3-1.26 1.56-.46.3-.86.1a9.7 9.7 0 0 1-2.86-1.76 10.7 10.7 0 0 1-1.98-2.46c-.2-.37-.02-.56.17-.76.18-.17.4-.46.6-.7.2-.23.26-.4.4-.66.13-.27.06-.5-.04-.7S6.4 5.65 6.23 5.25c-.26-.63-.52-.54-.77-.55l-.65-.01c-.23 0-.6.08-.9.43-.3.36-1.17 1.14-1.17 2.78s1.2 3.23 1.37 3.46c.17.23 2.36 3.6 5.72 5.05.8.34 1.42.55 1.9.7.8.26 1.53.22 2.1.14.64-.1 1.97-.8 2.25-1.58.28-.78.28-1.44.2-1.58z'/></svg></a>
+<script>document.getElementById('year').textContent=new Date().getFullYear();
+function nc(){document.querySelector('nav.links').classList.remove('open');}
+document.querySelectorAll('nav.links a').forEach(a=>a.addEventListener('click',nc));</script>
+</body></html>

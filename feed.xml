@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>NetSécure · CHANSA NGONGA Georges</title>
+    <link>https://www.chansangonga.com/</link>
+    <atom:link href="https://www.chansangonga.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>Réseaux, sécurité, cryptographie et audit informatique.</description>
+    <language>fr</language>
+    <lastBuildDate>Wed, 16 Dec 2026 06:20:20 +0000</lastBuildDate>
+    <item>
+      <title>NemesIIS : la faille Microsoft qui a mis l&#x27;ANSSI en alerte</title>
+      <link>https://www.chansangonga.com/articles/faille-nemesiis-microsoft-asp-net.html</link>
+      <guid isPermaLink="true">https://www.chansangonga.com/articles/faille-nemesiis-microsoft-asp-net.html</guid>
+      <category>Sécurité</category>
+      <pubDate>Tue, 15 Dec 2026 09:00:00 +0000</pubDate>
+      <description>NemesIIS (CVE-2026-142748), faille critique de Microsoft ASP.NET : fonctionnement, serveurs touchés, exploitation massive, alerte de l&#x27;ANSSI et mesures de remédiation à appliquer sans délai.</description>
+    </item>
+    <item>
+      <title>Concevoir une architecture réseau sûre : les principes essentiels</title>
+      <link>https://www.chansangonga.com/articles/concevoir-architecture-reseau-sure.html</link>
+      <guid isPermaLink="true">https://www.chansangonga.com/articles/concevoir-architecture-reseau-sure.html</guid>
+      <category>Réseaux</category>
+      <pubDate>Sun, 13 Dec 2026 09:00:00 +0000</pubDate>
+      <description>Les principes essentiels pour concevoir une architecture réseau fiable et sûre : analyse des besoins, segmentation VLAN, moindre privilège, disponibilité et supervision.</description>
+    </item>
+    <item>
+      <title>Introduction à la cryptographie : symétrique, asymétrique et hachage</title>
+      <link>https://www.chansangonga.com/articles/introduction-cryptographie.html</link>
+      <guid isPermaLink="true">https://www.chansangonga.com/articles/introduction-cryptographie.html</guid>
+      <category>Cryptographie</category>
+      <pubDate>Thu, 10 Dec 2026 09:00:00 +0000</pubDate>
+      <description>Comprendre les bases de la cryptographie : chiffrement symétrique, chiffrement asymétrique, fonctions de hachage et signature numérique.</description>
+    </item>
+    <item>
+      <title>La défense en profondeur : sécuriser un système d&#x27;information</title>
+      <link>https://www.chansangonga.com/articles/defense-en-profondeur.html</link>
+      <guid isPermaLink="true">https://www.chansangonga.com/articles/defense-en-profondeur.html</guid>
+      <category>Sécurité</category>
+      <pubDate>Sun, 06 Dec 2026 09:00:00 +0000</pubDate>
+      <description>La défense en profondeur : périmètre, segmentation interne, détection, gestion des accès et facteur humain pour sécuriser un système d&#x27;information.</description>
+    </item>
+    <item>
+      <title>Mener un audit informatique : méthode et bonnes pratiques</title>
+      <link>https://www.chansangonga.com/articles/audit-informatique-methode.html</link>
+      <guid isPermaLink="true">https://www.chansangonga.com/articles/audit-informatique-methode.html</guid>
+      <category>Audit</category>
+      <pubDate>Tue, 01 Dec 2026 09:00:00 +0000</pubDate>
+      <description>Méthode d&#x27;audit informatique : définir le périmètre, collecter l&#x27;information, analyser les écarts, formuler des recommandations et suivre les corrections.</description>
+    </item>
+    <item>
+      <title>pfSense : un pare-feu open source pour les PME</title>
+      <link>https://www.chansangonga.com/articles/pfsense-pare-feu-pme.html</link>
+      <guid isPermaLink="true">https://www.chansangonga.com/articles/pfsense-pare-feu-pme.html</guid>
+      <category>Réseaux</category>
+      <pubDate>Wed, 25 Nov 2026 09:00:00 +0000</pubDate>
+      <description>pfSense, pare-feu open source pour les PME : fonctions (pare-feu, VLAN, NAT, VPN, IDS/IPS), publics visés et conseils pour bien démarrer.</description>
+    </item>
+    <item>
+      <title>VLAN et segmentation : limiter les mouvements latéraux</title>
+      <link>https://www.chansangonga.com/articles/vlan-segmentation.html</link>
+      <guid isPermaLink="true">https://www.chansangonga.com/articles/vlan-segmentation.html</guid>
+      <category>Sécurité</category>
+      <pubDate>Wed, 18 Nov 2026 09:00:00 +0000</pubDate>
+      <description>VLAN et segmentation réseau : isoler les zones, appliquer une matrice de flux et confiner un attaquant pour limiter les mouvements latéraux.</description>
+    </item>
+  </channel>
+</rss>
