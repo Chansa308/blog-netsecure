@@ -130,6 +130,17 @@ def load_articles():
 
 ARTICLES = load_articles()
 
+# Date de construction, pour marquer les articles recents (badge "Nouveau").
+BUILD_DATE = datetime.now(timezone.utc).date()
+RECENT_DAYS = 7
+def _is_recent(iso):
+    try:
+        d = datetime.strptime(str(iso)[:10], "%Y-%m-%d").date()
+        delta = (BUILD_DATE - d).days
+        return 0 <= delta <= RECENT_DAYS
+    except Exception:
+        return False
+
 THUMBS = {
  "reseaux":"<svg viewBox='0 0 400 160' preserveAspectRatio='none'><rect width='400' height='160' fill='#e8f2fb'/><g stroke='#1b4b73' stroke-width='2' fill='#1b4b73'><circle cx='200' cy='80' r='10'/><circle cx='90' cy='45' r='7'/><circle cx='90' cy='115' r='7'/><circle cx='310' cy='45' r='7'/><circle cx='310' cy='115' r='7'/><line x1='200' y1='80' x2='90' y2='45' stroke-width='1.5'/><line x1='200' y1='80' x2='90' y2='115' stroke-width='1.5'/><line x1='200' y1='80' x2='310' y2='45' stroke-width='1.5'/><line x1='200' y1='80' x2='310' y2='115' stroke-width='1.5'/></g></svg>",
  "securite":"<svg viewBox='0 0 400 160'><rect width='400' height='160' fill='#fdecea'/><path d='M200 35l44 18v26c0 26-18 44-44 51-26-7-44-25-44-51V53z' fill='none' stroke='#c0392b' stroke-width='3'/><path d='M184 88l12 12 22-24' fill='none' stroke='#c0392b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>",
@@ -208,13 +219,14 @@ def head(title, desc, canonical, base, extra="", og_type="website"):
 
 
 def card(a):
-    return f"""<a class="card" href="articles/{a['slug']}.html" aria-label="{html.escape(a['title'])}">
-  <div class="thumb" role="img" aria-label="Illustration {a['catLabel']}">{THUMBS[a['cat']]}</div>
+    badge = '<span class="badge-new">Nouveau</span>' if _is_recent(a['iso']) else ''
+    return f"""<a class="card" href="articles/{a['slug']}.html" data-slug="{a['slug']}" data-iso="{a['iso']}" aria-label="{html.escape(a['title'])}">
+  <div class="thumb" role="img" aria-label="Illustration {a['catLabel']}">{THUMBS[a['cat']]}{badge}</div>
   <div class="body">
     <span class="cat {a['cat']}">{a['catLabel']}</span>
     <h3>{html.escape(a['title'])}</h3>
     <p class="ex">{html.escape(a['excerpt'])}</p>
-    <div class="meta"><span>&#128197; {a['date']}</span><span>&#9201; {a['read']}</span></div>
+    <div class="meta"><span>&#128197; {a['date']}</span><span>&#9201; {a['read']}</span><span class="cviews" hidden>&#128065; <b>—</b> vues</span></div>
   </div></a>"""
 
 
@@ -288,6 +300,44 @@ VEILLE = f"""<section class="block" id="veille"><div class="wrap">
 </div></section>"""
 
 
+INDEX_SORT_JS = r"""
+(function(){
+  var API='__API__';
+  var grid=document.getElementById('articles-grid');
+  if(!grid) return;
+  var cards=[].slice.call(grid.children);
+  var recentOrder=cards.slice();
+  function setSort(mode){
+    var btns=document.querySelectorAll('.sortbtn');
+    for(var i=0;i<btns.length;i++){btns[i].classList.toggle('active', btns[i].getAttribute('data-sort')===mode);}
+    var arr=recentOrder;
+    if(mode==='views'){
+      arr=cards.slice().sort(function(a,b){
+        return (parseInt(b.getAttribute('data-views')||'0',10))-(parseInt(a.getAttribute('data-views')||'0',10));
+      });
+    }
+    for(var j=0;j<arr.length;j++){grid.appendChild(arr[j]);}
+  }
+  var sb=document.querySelectorAll('.sortbtn');
+  for(var i=0;i<sb.length;i++){
+    (function(b){b.addEventListener('click', function(){setSort(b.getAttribute('data-sort'));});})(sb[i]);
+  }
+  fetch(API+'/api/stats').then(function(r){return r.json();}).then(function(d){
+    var views=(d&&d.views)||{}; var any=false;
+    for(var k=0;k<cards.length;k++){
+      var c=cards[k]; var s=c.getAttribute('data-slug'); var n=views[s];
+      if(typeof n==='number'){
+        c.setAttribute('data-views', n);
+        var vs=c.querySelector('.cviews');
+        if(vs){vs.getElementsByTagName('b')[0].textContent=n.toLocaleString('fr-FR'); vs.hidden=false;}
+        any=true;
+      } else { c.setAttribute('data-views','0'); }
+    }
+    if(any){var vb=document.querySelector('.sortbtn[data-sort="views"]'); if(vb) vb.hidden=false;}
+  }).catch(function(){});
+})();
+""".replace("__API__", API_BASE)
+
 def build_index():
     cards = "\n".join(card(a) for a in ARTICLES)
     hero = f"""<section class="hero"><div class="wrap">
@@ -299,8 +349,13 @@ def build_index():
 </div></section>"""
     arts = f"""<section class="block" id="articles"><div class="wrap">
   <div class="sec-head"><div><h2><span class="bar"></span>Derniers articles</h2>
-  <p>Des contenus clairs et appliqués, pensés pour les étudiants, les administrateurs et les professionnels de la sécurité.</p></div></div>
-  <div class="grid">{cards}</div></div></section>"""
+  <p>Des contenus clairs et appliqués, pensés pour les étudiants, les administrateurs et les professionnels de la sécurité.</p></div>
+  <div class="sortbar" aria-label="Trier les articles">
+    <button type="button" class="sortbtn active" data-sort="recent">Plus récents</button>
+    <button type="button" class="sortbtn" data-sort="views" hidden>Les plus lus</button>
+  </div></div>
+  <div class="grid" id="articles-grid">{cards}</div></div>
+  <script>{INDEX_SORT_JS}</script></section>"""
     site_ld = ('{"@context":"https://schema.org","@type":"WebSite",'
                f'"name":"{BRAND}","url":"{DOMAIN}/",'
                f'"inLanguage":"fr","author":{{"@type":"Person","name":"{AUTHOR}"}}}}')

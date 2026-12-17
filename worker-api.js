@@ -9,6 +9,12 @@ export default {
     const p = url.pathname.replace(/\/+$/, "");
     if (req.method === "OPTIONS") return J({});
     try {
+      if (p === "/api/stats" && req.method === "GET") {
+        const { results } = await env.DB.prepare("SELECT slug,count FROM views").all();
+        const views = {};
+        for (const r of (results || [])) views[r.slug] = r.count;
+        return J({ views });
+      }
       if (p === "/api/views" && req.method === "GET") {
         const slug = url.searchParams.get("slug");
         if (!vSlug(slug)) return J({ error: "slug" }, 400);
