@@ -18,6 +18,8 @@ TEL_AFF = "+243 974 571 721"
 WA = "243974571721"
 # Cloudflare Web Analytics : coller ici le jeton du tableau de bord Cloudflare.
 CF_TOKEN = ""
+# Google Search Console : coller ici le code de verification (methode balise HTML).
+GSC_VERIFY = ""
 # Editeur en ligne (Pages CMS) : adresse ouverte par la page /admin.
 CMS_URL = "https://app.pagescms.org/Chansa308/blog-netsecure"
 # API (Worker Cloudflare) pour les vues et commentaires.
@@ -194,6 +196,7 @@ def head(title, desc, canonical, base, extra="", og_type="website"):
 <meta name="description" content="{html.escape(desc)}">
 <meta name="author" content="{AUTHOR}">
 <meta name="robots" content="index, follow, max-image-preview:large">
+{('<meta name="google-site-verification" content="' + GSC_VERIFY + '">') if GSC_VERIFY else ''}
 <link rel="canonical" href="{canonical}">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="{BRAND}">
@@ -387,8 +390,13 @@ def build_article(a):
              f'{{"@type":"ListItem","position":1,"name":"Accueil","item":"{DOMAIN}/"}},'
              f'{{"@type":"ListItem","position":2,"name":"Articles","item":"{DOMAIN}/#articles"}},'
              f'{{"@type":"ListItem","position":3,"name":{json.dumps(a["title"], ensure_ascii=False)},"item":"{canonical}"}}]}}')
-    extra = (f'<script type="application/ld+json">{ld}</script>\n'
-             f'<script type="application/ld+json">{bread}</script>\n')
+    og_article = (f'<meta property="article:published_time" content="{a["iso"]}">\n'
+                  f'<meta property="article:modified_time" content="{a["iso"]}">\n'
+                  f'<meta property="article:section" content="{html.escape(a["catLabel"])}">\n'
+                  f'<meta property="article:author" content="{html.escape(AUTHOR)}">\n')
+    extra = (og_article
+             + f'<script type="application/ld+json">{ld}</script>\n'
+             + f'<script type="application/ld+json">{bread}</script>\n')
     # autres articles
     autres = [x for x in ARTICLES if x["slug"] != a["slug"]][:3]
     autres_html = "\n".join(
