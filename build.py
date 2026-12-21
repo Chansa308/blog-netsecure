@@ -150,6 +150,9 @@ ARTICLES = load_articles()
 
 # Date de construction, pour marquer les articles recents (badge "Nouveau").
 BUILD_DATE = datetime.now(timezone.utc).date()
+# Version des ressources (cache-busting) : change a chaque build -> le navigateur
+# recharge style.css au lieu de servir une version perimee en cache.
+ASSET_VER = datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
 RECENT_DAYS = 7
 def _is_recent(iso):
     try:
@@ -247,7 +250,7 @@ def head(title, desc, canonical, base, extra="", og_type="website"):
 <link rel="apple-touch-icon" href="{base}apple-touch-icon.png">
 <link rel="manifest" href="{base}site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="{BRAND} · Flux RSS" href="{DOMAIN}/feed.xml">
-<link rel="stylesheet" href="{base}style.css">
+<link rel="stylesheet" href="{base}style.css?v={ASSET_VER}">
 {extra}</head><body>
 <a class="skip" href="#main">Aller au contenu</a>"""
 
