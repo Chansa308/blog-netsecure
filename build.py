@@ -191,7 +191,7 @@ def nav(base):
     <a href="{base}index.html#articles">Articles</a>
     <a href="{base}index.html#cours">Cours</a>
     <a href="{base}index.html#veille">Veille sécurité</a>
-    <a href="{base}index.html#apropos">À propos</a>
+    <a href="{base}a-propos/">À propos</a>
     <a href="{base}index.html#contact" class="cta">Me contacter</a>
   </nav>
   <div class="navr">{_themebtn()}
@@ -202,7 +202,7 @@ def nav(base):
 def footer(base):
     return f"""<footer><div class="wrap">
   <a href="{base}index.html" class="brand">{LOGO.format(fill='#1b4b73')}<span>{BRAND}<small>{SUB}</small></span></a>
-  <div class="fnav"><a href="{base}index.html#articles">Articles</a><a href="{base}index.html#apropos">À propos</a><a href="{base}index.html#contact">Contact</a><a href="{base}mentions-legales/">Mentions légales</a><a href="{base}confidentialite/">Confidentialité</a></div>
+  <div class="fnav"><a href="{base}index.html#articles">Articles</a><a href="{base}a-propos/">À propos</a><a href="{base}index.html#contact">Contact</a><a href="{base}mentions-legales/">Mentions légales</a><a href="{base}confidentialite/">Confidentialité</a></div>
   <div class="copy">© <span id="year"></span> {BRAND} · {AUTHOR} · www.chansangonga.com · Tous droits réservés</div>
 </div></footer>
 <a href="https://wa.me/{WA}" target="_blank" rel="noopener" aria-label="WhatsApp" class="wafloat">{WA_SVG}</a>
@@ -257,7 +257,7 @@ def head(title, desc, canonical, base, extra="", og_type="website"):
 
 def card(a):
     badge = '<span class="badge-new">Nouveau</span>' if _is_recent(a['iso']) else ''
-    return f"""<a class="card" href="articles/{a['slug']}.html" data-slug="{a['slug']}" data-iso="{a['iso']}" aria-label="{html.escape(a['title'])}">
+    return f"""<a class="card" href="articles/{a['slug']}.html" data-slug="{a['slug']}" data-iso="{a['iso']}" data-cat="{a['cat']}" aria-label="{html.escape(a['title'])}">
   <div class="thumb" role="img" aria-label="Illustration {a['catLabel']}">{THUMBS[a['cat']]}{badge}</div>
   <div class="body">
     <span class="cat {a['cat']}">{a['catLabel']}</span>
@@ -281,12 +281,28 @@ CONTACT = f"""<section class="block" id="contact"><div class="wrap">
       <div class="lbl">Site web</div><a href="https://www.chansangonga.com" target="_blank" rel="noopener">www.chansangonga.com</a></div>
   </div></div></section>"""
 
+AUTHOR_CARD = f"""<aside class="author-card">
+  <div class="ac-avatar">CG</div>
+  <div class="ac-body">
+    <div class="ac-top">À propos de l'auteur</div>
+    <div class="ac-name">{AUTHOR}</div>
+    <div class="ac-role">Enseignant et expert en réseaux informatiques et sécurité réseau · Université Méthodiste au Katanga</div>
+    <p class="ac-bio">Titulaire d'un master en sciences de l'ingénieur (option computer sciences). Il conçoit des architectures réseau, forme à la sécurité des systèmes d'information et accompagne les organisations dans leur audit informatique.</p>
+    <div class="ac-links">
+      <a class="ac-profile" href="../a-propos/">Voir le profil complet →</a>
+      <a href="mailto:{EMAIL}" aria-label="E-mail">E-mail</a>
+      <a href="https://wa.me/{WA}" target="_blank" rel="noopener" aria-label="WhatsApp">WhatsApp</a>
+    </div>
+  </div>
+</aside>"""
+
 ABOUT = f"""<section class="block about" id="apropos"><div class="wrap"><div class="about-grid">
   <div class="avatar">CG</div>
   <div><h2>À propos</h2><div class="role">Expert en réseaux informatiques et sécurité réseau</div>
   <p><strong>{AUTHOR}</strong> est enseignant et expert en réseaux informatiques et sécurité réseau. Titulaire d'un master en sciences de l'ingénieur (option computer sciences), il conçoit des architectures réseau, forme aux bonnes pratiques de sécurité et accompagne les organisations dans l'audit de leur système d'information.</p>
   <p>Ce blog rassemble ses publications et ressources pédagogiques autour des réseaux, de la sécurité, de la cryptographie et de l'audit.</p>
-  <div class="tags"><span>Conception d'architectures réseau</span><span>Sécurité des SI</span><span>Cryptographie</span><span>Audit informatique</span><span>Pare-feu &amp; VPN</span></div></div>
+  <div class="tags"><span>Conception d'architectures réseau</span><span>Sécurité des SI</span><span>Cryptographie</span><span>Audit informatique</span><span>Pare-feu &amp; VPN</span></div>
+  <a class="profil-link" href="a-propos/">Voir le profil complet →</a></div>
 </div></div></section>"""
 
 COURS_ITEMS = [
@@ -375,6 +391,37 @@ INDEX_SORT_JS = r"""
 })();
 """.replace("__API__", API_BASE)
 
+FILTER_JS = r"""
+(function(){
+  var grid=document.getElementById('articles-grid'); if(!grid) return;
+  var cards=[].slice.call(grid.querySelectorAll('.card'));
+  var search=document.getElementById('art-search');
+  var noRes=document.getElementById('art-noresults');
+  var cat='all', q='';
+  function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+  function apply(){
+    var shown=0;
+    for(var i=0;i<cards.length;i++){
+      var c=cards[i];
+      var okCat=(cat==='all')||(c.getAttribute('data-cat')===cat);
+      var okQ=(!q)||(norm(c.textContent).indexOf(q)>-1);
+      var vis=okCat&&okQ;
+      c.style.display=vis?'':'none';
+      if(vis)shown++;
+    }
+    if(noRes)noRes.hidden=shown>0;
+  }
+  var btns=document.querySelectorAll('.catbtn');
+  for(var j=0;j<btns.length;j++){
+    (function(b){b.addEventListener('click',function(){
+      for(var k=0;k<btns.length;k++)btns[k].classList.remove('active');
+      b.classList.add('active'); cat=b.getAttribute('data-cat'); apply();
+    });})(btns[j]);
+  }
+  if(search){search.addEventListener('input',function(){q=norm(search.value.trim());apply();});}
+})();
+"""
+
 def build_index():
     cards = "\n".join(card(a) for a in ARTICLES)
     hero = f"""<section class="hero"><div class="wrap">
@@ -391,8 +438,22 @@ def build_index():
     <button type="button" class="sortbtn active" data-sort="recent">Plus récents</button>
     <button type="button" class="sortbtn" data-sort="views" hidden>Les plus lus</button>
   </div></div>
-  <div class="grid" id="articles-grid">{cards}</div></div>
-  <script>{INDEX_SORT_JS}</script></section>"""
+  <div class="filterbar">
+    <div class="searchbox">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" id="art-search" placeholder="Rechercher un article…" aria-label="Rechercher un article" autocomplete="off">
+    </div>
+    <div class="catfilter" role="group" aria-label="Filtrer par catégorie">
+      <button type="button" class="catbtn active" data-cat="all">Tous</button>
+      <button type="button" class="catbtn" data-cat="reseaux">Réseaux</button>
+      <button type="button" class="catbtn" data-cat="securite">Sécurité</button>
+      <button type="button" class="catbtn" data-cat="crypto">Cryptographie</button>
+      <button type="button" class="catbtn" data-cat="audit">Audit</button>
+    </div>
+  </div>
+  <div class="grid" id="articles-grid">{cards}</div>
+  <p class="no-results" id="art-noresults" hidden>Aucun article ne correspond à votre recherche.</p></div>
+  <script>{INDEX_SORT_JS}{FILTER_JS}</script></section>"""
     site_ld = ('{"@context":"https://schema.org","@type":"WebSite",'
                f'"name":"{BRAND}","url":"{DOMAIN}/",'
                f'"inLanguage":"fr","author":{{"@type":"Person","name":"{AUTHOR}"}}}}')
@@ -468,6 +529,7 @@ def build_article(a):
     <a href="https://www.facebook.com/sharer/sharer.php?u={canonical}" target="_blank" rel="noopener">Facebook</a>
     <a href="https://www.linkedin.com/sharing/share-offsite/?url={canonical}" target="_blank" rel="noopener">LinkedIn</a>
   </div>
+  {AUTHOR_CARD}
   {pn_html}
   <section class="comments" id="comments" data-slug="{a['slug']}">
     <h3>Commentaires (<span id="c-count">0</span>)</h3>
@@ -554,6 +616,79 @@ def build_404():
     doc = (head(f"Page introuvable | {BRAND}", "La page demandée est introuvable.", DOMAIN + "/404.html", "")
            + nav("") + body + footer("") + "</body></html>")
     open(os.path.join(OUT, "404.html"), "w", encoding="utf-8").write(doc)
+
+
+def build_about_page():
+    expertise = ["Conception d'architectures réseau", "Sécurité des systèmes d'information",
+                 "Cryptographie & PKI", "Audit informatique", "Pare-feu & VPN",
+                 "Réseaux Cisco / CCNA", "Supervision & administration réseau"]
+    exp_html = "".join(f"<span>{html.escape(x)}</span>" for x in expertise)
+    cours_html = "".join(
+        f'<li><span class="cat {cat}">{html.escape(lbl)}</span>{html.escape(titre)}</li>'
+        for (cat, lbl, titre, _desc) in COURS_ITEMS)
+    body = f"""
+<section class="about-hero">
+  <div class="ap-avatar">CG</div>
+  <div>
+    <h1>{AUTHOR}</h1>
+    <div class="ap-role">Enseignant et expert en réseaux informatiques et sécurité réseau</div>
+    <div class="ap-org">Université Méthodiste au Katanga · Faculté des Sciences Informatiques · Campus de Mulungwishi</div>
+    <div class="ap-contact">
+      <a href="mailto:{EMAIL}">{EMAIL}</a>
+      <a href="tel:{TEL}">{TEL_AFF}</a>
+      <a href="https://wa.me/{WA}" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+  </div>
+</section>
+
+<div class="ap-section">
+  <h2>Présentation</h2>
+  <p><strong>{AUTHOR}</strong> est enseignant et expert en réseaux informatiques et sécurité réseau. Titulaire d'un <strong>master en sciences de l'ingénieur (option computer sciences)</strong>, il allie une solide culture technique à une pratique pédagogique régulière auprès des étudiants et des professionnels.</p>
+  <p>Son activité s'articule autour de trois axes : la <strong>conception d'architectures réseau</strong> fiables et évolutives, la <strong>sécurité des systèmes d'information</strong> (approche défensive, durcissement, bonnes pratiques) et l'<strong>audit informatique</strong>. Il accompagne les organisations dans l'analyse de leur système d'information, la protection de leurs infrastructures et la montée en compétence de leurs équipes.</p>
+  <p>Ce blog, <strong>{BRAND}</strong>, rassemble ses publications, analyses et ressources pédagogiques : veille sur les menaces, explications de fond et retours d'expérience, pensés aussi bien pour les étudiants que pour les administrateurs et les responsables de la sécurité.</p>
+</div>
+
+<div class="ap-section">
+  <h2>Domaines d'expertise</h2>
+  <div class="ap-tags">{exp_html}</div>
+</div>
+
+<div class="ap-section">
+  <h2>Enseignement &amp; formations</h2>
+  <p>Cours et formations assurés en réseaux, sécurité et informatique :</p>
+  <ul class="ap-cours">{cours_html}</ul>
+  <p>Les supports de ces cours peuvent être demandés via la page de contact.</p>
+</div>
+
+<div class="ap-section">
+  <h2>Formation</h2>
+  <ul class="ap-timeline">
+    <li><strong>Master en sciences de l'ingénieur</strong> — option computer sciences.</li>
+  </ul>
+</div>
+
+<div class="ap-section">
+  <h2>Me contacter</h2>
+  <p>Pour une collaboration, une formation, un audit, ou une question sur un article :</p>
+  <div class="ap-contact big">
+    <a href="mailto:{EMAIL}">✉ {EMAIL}</a>
+    <a href="tel:{TEL}">☎ {TEL_AFF}</a>
+    <a href="https://wa.me/{WA}" target="_blank" rel="noopener">WhatsApp</a>
+    <a href="../index.html#articles">Lire les articles →</a>
+  </div>
+</div>
+"""
+    doc = (head(f"À propos · {AUTHOR} | {BRAND}",
+                f"{AUTHOR}, enseignant et expert en réseaux informatiques et sécurité réseau à l'Université Méthodiste au Katanga. Expertise, enseignement et contact.",
+                DOMAIN + "/a-propos/", "../")
+           + nav("../")
+           + '<main id="main"><article class="article-top"><div class="article-wrap about-page">'
+           + '<nav class="crumb" aria-label="Fil d\'Ariane"><a href="../index.html">Accueil</a><span>›</span><span aria-current="page">À propos</span></nav>'
+           + body
+           + '</div></article></main>'
+           + footer("../") + "</body></html>")
+    os.makedirs(os.path.join(OUT, "a-propos"), exist_ok=True)
+    open(os.path.join(OUT, "a-propos", "index.html"), "w", encoding="utf-8").write(doc)
 
 
 def build_legal_page(folder, title, canonical_path, body_html):
@@ -700,6 +835,7 @@ def main():
     for a in ARTICLES:
         build_article(a)
     build_404()
+    build_about_page()
     build_legal()
     build_feed()
     build_icons()
