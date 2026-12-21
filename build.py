@@ -110,21 +110,37 @@ def _mots_lecture(txt):
     n = len(re.findall(r"\w+", txt))
     return f"{max(1, round(n / 200))} min"
 
+def _toc_html(toc_items):
+    """Construit un sommaire cliquable a partir des titres de niveau 2 (## )."""
+    if len(toc_items) < 3:
+        return ""
+    lis = "".join(
+        f'<li><a href="#{t["id"]}">{html.escape(t["name"])}</a></li>'
+        for t in toc_items)
+    return ('<details class="toc" open><summary>Sommaire</summary>'
+            f'<ol>{lis}</ol></details>')
+
 def load_articles():
     arts = []
     for path in glob.glob(os.path.join(CONTENT, "articles", "*.md")):
         meta, body_md = parse_frontmatter(open(path, encoding="utf-8").read())
         slug = meta.get("slug") or os.path.splitext(os.path.basename(path))[0]
         cat = (meta.get("cat") or "reseaux").strip()
-        body_html = md_lib.markdown(body_md.strip(), extensions=["extra", "sane_lists"])
+        # Instance dediee : ajoute des id sur les titres (ancrages) + sommaire.
+        md_inst = md_lib.Markdown(extensions=["extra", "sane_lists", "toc"],
+                                  extension_configs={"toc": {"toc_depth": "2-3"}})
+        body_html = md_inst.convert(body_md.strip())
+        toc_items = [t for t in getattr(md_inst, "toc_tokens", []) if t["level"] == 2]
         arts.append(dict(
             slug=slug, cat=cat,
             catLabel=meta.get("catLabel") or CAT_LABELS.get(cat, "Réseaux"),
             date=str(meta.get("date", "")), iso=str(meta.get("iso", "")),
+            maj=str(meta.get("maj", "")), majIso=str(meta.get("majIso", "")),
             read=meta.get("read") or _mots_lecture(body_md),
             title=meta.get("title", "Sans titre"),
             excerpt=meta.get("excerpt", ""),
             desc=meta.get("desc") or meta.get("excerpt", ""),
+            toc=_toc_html(toc_items),
             body=body_html))
     # du plus recent au plus ancien
     arts.sort(key=lambda a: a["iso"], reverse=True)
@@ -155,23 +171,35 @@ LOGO = "<svg class='logo' viewBox='0 0 32 32'><rect width='32' height='32' rx='7
 WA_SVG = "<svg width='30' height='30' viewBox='0 0 24 24' fill='#fff'><path d='M.06 24l1.68-6.14A11.86 11.86 0 0 1 .16 11.9C.16 5.34 5.5 0 12.06 0a11.82 11.82 0 0 1 8.41 3.49 11.82 11.82 0 0 1 3.48 8.42c0 6.56-5.34 11.9-11.9 11.9a11.9 11.9 0 0 1-5.69-1.45L.06 24zM6.6 20.2l.36.21a9.88 9.88 0 0 0 5.03 1.38 9.9 9.9 0 0 0 9.88-9.88 9.9 9.9 0 0 0-16.9-7A9.82 9.82 0 0 0 2.14 11.9a9.86 9.86 0 0 0 1.51 5.26l.24.38-1 3.63 3.71-.97zM17.4 14.2c-.1-.17-.37-.27-.77-.47s-2.36-1.17-2.73-1.3-.63-.2-.9.2-1.03 1.3-1.26 1.56-.46.3-.86.1a9.7 9.7 0 0 1-2.86-1.76 10.7 10.7 0 0 1-1.98-2.46c-.2-.37-.02-.56.17-.76.18-.17.4-.46.6-.7.2-.23.26-.4.4-.66.13-.27.06-.5-.04-.7S6.4 5.65 6.23 5.25c-.26-.63-.52-.54-.77-.55l-.65-.01c-.23 0-.6.08-.9.43-.3.36-1.17 1.14-1.17 2.78s1.2 3.23 1.37 3.46c.17.23 2.36 3.6 5.72 5.05.8.34 1.42.55 1.9.7.8.26 1.53.22 2.1.14.64-.1 1.97-.8 2.25-1.58.28-.78.28-1.44.2-1.58z'/></svg>"
 
 
+def _themebtn():
+    return ('<button class="themebtn" type="button" aria-label="Basculer le thème clair ou sombre" '
+            'title="Thème clair / sombre" '
+            'onclick="(function(b){var d=document.documentElement,dk=d.getAttribute(\'data-theme\')!==\'dark\';'
+            'd.setAttribute(\'data-theme\',dk?\'dark\':\'light\');'
+            'try{localStorage.setItem(\'ns-theme\',dk?\'dark\':\'light\');}catch(e){}})(this)">'
+            '<svg class="ic-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M4.5 12H2.1M21.9 12h-2.4M6 6l-1.7-1.7M19.7 19.7 18 18M18 6l1.7-1.7M4.3 19.7 6 18"/></svg>'
+            '<svg class="ic-moon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
+            '</button>')
+
 def nav(base):
     return f"""<header class="nav"><div class="wrap">
   <a href="{base}index.html" class="brand">{LOGO.format(fill='#102841')}<span>{BRAND}<small>{SUB}</small></span></a>
-  <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false" onclick="var n=document.querySelector('nav.links'),o=n.classList.toggle('open');this.setAttribute('aria-expanded',o);this.setAttribute('aria-label',o?'Fermer le menu':'Ouvrir le menu');">&#9776;</button>
   <nav class="links">
     <a href="{base}index.html#articles">Articles</a>
     <a href="{base}index.html#cours">Cours</a>
     <a href="{base}index.html#veille">Veille sécurité</a>
     <a href="{base}index.html#apropos">À propos</a>
     <a href="{base}index.html#contact" class="cta">Me contacter</a>
-  </nav></div></header>"""
+  </nav>
+  <div class="navr">{_themebtn()}
+  <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false" onclick="var n=document.querySelector('nav.links'),o=n.classList.toggle('open');this.setAttribute('aria-expanded',o);this.setAttribute('aria-label',o?'Fermer le menu':'Ouvrir le menu');">&#9776;</button>
+  </div></div></header>"""
 
 
 def footer(base):
     return f"""<footer><div class="wrap">
   <a href="{base}index.html" class="brand">{LOGO.format(fill='#1b4b73')}<span>{BRAND}<small>{SUB}</small></span></a>
-  <div class="fnav"><a href="{base}index.html#articles">Articles</a><a href="{base}index.html#apropos">À propos</a><a href="{base}index.html#contact">Contact</a></div>
+  <div class="fnav"><a href="{base}index.html#articles">Articles</a><a href="{base}index.html#apropos">À propos</a><a href="{base}index.html#contact">Contact</a><a href="{base}mentions-legales/">Mentions légales</a><a href="{base}confidentialite/">Confidentialité</a></div>
   <div class="copy">© <span id="year"></span> {BRAND} · {AUTHOR} · www.chansangonga.com · Tous droits réservés</div>
 </div></footer>
 <a href="https://wa.me/{WA}" target="_blank" rel="noopener" aria-label="WhatsApp" class="wafloat">{WA_SVG}</a>
@@ -192,6 +220,7 @@ def head(title, desc, canonical, base, extra="", og_type="website"):
     return f"""<!doctype html><html lang="fr"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function(){{try{{var t=localStorage.getItem('ns-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches))document.documentElement.setAttribute('data-theme','dark');}}catch(e){{}}}})();</script>
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">
 <meta name="author" content="{AUTHOR}">
@@ -213,8 +242,10 @@ def head(title, desc, canonical, base, extra="", og_type="website"):
 <meta name="twitter:description" content="{html.escape(desc)}">
 <meta name="twitter:image" content="{DOMAIN}/og-image.png">
 <meta name="theme-color" content="#0b1d33">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1d33'/%3E%3Cpath d='M16 5l9 4v6c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V9z' fill='none' stroke='%2334c5d6' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="{DOMAIN}/og-image.png">
+<link rel="icon" href="{base}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{base}favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{base}apple-touch-icon.png">
+<link rel="manifest" href="{base}site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="{BRAND} · Flux RSS" href="{DOMAIN}/feed.xml">
 <link rel="stylesheet" href="{base}style.css">
 {extra}</head><body>
@@ -379,8 +410,9 @@ def build_index():
 
 def build_article(a):
     canonical = f"{DOMAIN}/articles/{a['slug']}.html"
+    date_mod = a["majIso"] or a["iso"]
     ld = ('{"@context":"https://schema.org","@type":"BlogPosting",'
-          f'"headline":"{html.escape(a["title"])}","datePublished":"{a["iso"]}","dateModified":"{a["iso"]}",'
+          f'"headline":"{html.escape(a["title"])}","datePublished":"{a["iso"]}","dateModified":"{date_mod}",'
           f'"inLanguage":"fr","articleSection":"{a["catLabel"]}",'
           f'"image":"{DOMAIN}/og-image.png",'
           f'"author":{{"@type":"Person","name":"{AUTHOR}","url":"{DOMAIN}/"}},'
@@ -419,12 +451,14 @@ def build_article(a):
     crumb = (f'<nav class="crumb" aria-label="Fil d\'Ariane"><a href="../index.html">Accueil</a>'
              f'<span>›</span><a href="../index.html#articles">Articles</a>'
              f'<span>›</span><span aria-current="page">{a["catLabel"]}</span></nav>')
+    maj_html = f'<span class="maj">&#128260; Mis à jour le {a["maj"]}</span>' if a["maj"] else ''
     art = f"""<div class="progress" id="prog"></div>
 <main id="main"><article class="article-top"><div class="article-wrap">
   {crumb}
   <span class="cat {a['cat']}">{a['catLabel']}</span>
   <h1>{html.escape(a['title'])}</h1>
-  <div class="am011"><span>&#128197; {a['date']}</span><span>&#9201; {a['read']} de lecture</span><span class="views" id="views-stat" hidden>&#128065; <b id="views-n">—</b> vues</span><span>Par {AUTHOR}</span></div>
+  <div class="am011"><span>&#128197; {a['date']}</span>{maj_html}<span>&#9201; {a['read']} de lecture</span><span class="views" id="views-stat" hidden>&#128065; <b id="views-n">—</b> vues</span><span>Par {AUTHOR}</span></div>
+  {a['toc']}
   <div class="article-body">{a['body']}</div>
   <div class="share"><span>Partager :</span>
     <a href="https://wa.me/?text={canonical}" target="_blank" rel="noopener">WhatsApp</a>
@@ -519,6 +553,114 @@ def build_404():
     open(os.path.join(OUT, "404.html"), "w", encoding="utf-8").write(doc)
 
 
+def build_legal_page(folder, title, canonical_path, body_html):
+    doc = (head(f"{title} | {BRAND}",
+                f"{title} du blog {BRAND} de {AUTHOR}.",
+                DOMAIN + canonical_path, "../")
+           + nav("../")
+           + f'<main id="main"><article class="article-top"><div class="article-wrap legal">'
+           + f'<nav class="crumb" aria-label="Fil d\'Ariane"><a href="../index.html">Accueil</a><span>›</span><span aria-current="page">{html.escape(title)}</span></nav>'
+           + f'<h1>{html.escape(title)}</h1><div class="article-body">{body_html}</div>'
+           + '<a class="back" href="../index.html">← Retour à l\'accueil</a>'
+           + '</div></article></main>'
+           + footer("../") + "</body></html>")
+    os.makedirs(os.path.join(OUT, folder), exist_ok=True)
+    open(os.path.join(OUT, folder, "index.html"), "w", encoding="utf-8").write(doc)
+
+
+def build_legal():
+    ml = f"""
+<p><strong>Dernière mise à jour :</strong> {datetime.now(timezone.utc).strftime('%d/%m/%Y')}</p>
+<h2>Éditeur du site</h2>
+<p>Le présent site <strong>{BRAND}</strong> (www.chansangonga.com) est édité par <strong>{AUTHOR}</strong>, enseignant et expert en réseaux informatiques et sécurité réseau.</p>
+<ul>
+<li>Courriel : <a href="mailto:{EMAIL}">{EMAIL}</a></li>
+<li>Téléphone : <a href="tel:{TEL}">{TEL_AFF}</a></li>
+</ul>
+<h2>Directeur de la publication</h2>
+<p>{AUTHOR}.</p>
+<h2>Hébergement</h2>
+<p>Le site est hébergé par <strong>Cloudflare, Inc.</strong> (Cloudflare Pages), 101 Townsend Street, San Francisco, CA 94107, États-Unis.</p>
+<h2>Propriété intellectuelle</h2>
+<p>L'ensemble des contenus publiés sur ce site (articles, textes, illustrations, mise en page) est la propriété de {AUTHOR}, sauf mention contraire. Toute reproduction, représentation ou diffusion, totale ou partielle, sans autorisation écrite préalable, est interdite. Une citation courte est autorisée à condition de mentionner la source et un lien vers la page d'origine.</p>
+<h2>Responsabilité</h2>
+<p>Les informations publiées le sont à titre informatif et pédagogique. L'auteur s'efforce d'en assurer l'exactitude mais ne saurait être tenu responsable d'erreurs, d'omissions ou de l'usage qui en est fait. Les liens vers des sites tiers sont fournis pour votre commodité ; leur contenu n'engage que leurs éditeurs respectifs.</p>
+<h2>Contact</h2>
+<p>Pour toute question relative au site, écrivez à <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+"""
+    pc = f"""
+<p><strong>Dernière mise à jour :</strong> {datetime.now(timezone.utc).strftime('%d/%m/%Y')}</p>
+<p>Cette politique explique quelles données sont collectées sur <strong>{BRAND}</strong> et comment elles sont utilisées. Le site se veut sobre et respectueux de la vie privée.</p>
+<h2>Commentaires</h2>
+<p>Lorsque vous laissez un commentaire sous un article, les informations suivantes sont enregistrées : le <strong>nom (ou pseudonyme)</strong> que vous saisissez et le <strong>texte de votre message</strong>. Aucune adresse électronique n'est exigée. Les commentaires sont <strong>relus et validés</strong> avant publication. Ils servent uniquement à animer les échanges sous les articles.</p>
+<h2>Mesure d'audience</h2>
+<p>Un <strong>compteur de vues</strong> agrégé indique le nombre de consultations d'un article. Il ne collecte aucune donnée personnelle et ne permet pas de vous identifier. Le cas échéant, une mesure d'audience <strong>anonyme</strong> (Cloudflare Web Analytics), <strong>sans cookie</strong> et sans suivi publicitaire, peut être utilisée pour connaître la fréquentation globale du site.</p>
+<h2>Cookies</h2>
+<p>Le site <strong>n'utilise pas de cookies publicitaires</strong> ni de traceurs tiers. Une préférence technique (thème clair ou sombre) peut être enregistrée localement dans votre navigateur ; elle reste sur votre appareil et n'est jamais transmise.</p>
+<h2>Vos droits</h2>
+<p>Vous pouvez demander la <strong>rectification ou la suppression</strong> d'un commentaire vous concernant. Il suffit d'en faire la demande à <a href="mailto:{EMAIL}">{EMAIL}</a> en précisant l'article et le nom utilisé.</p>
+<h2>Contact</h2>
+<p>Pour toute question relative à vos données, écrivez à <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+"""
+    build_legal_page("mentions-legales", "Mentions légales", "/mentions-legales/", ml)
+    build_legal_page("confidentialite", "Politique de confidentialité", "/confidentialite/", pc)
+
+
+FAVICON_SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+               '<rect width="32" height="32" rx="7" fill="#0b1d33"/>'
+               '<path d="M16 5l9 4v6c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V9z" fill="none" stroke="#34c5d6" stroke-width="2"/>'
+               '<circle cx="16" cy="14.5" r="2.4" fill="#34c5d6"/></svg>')
+
+def _png_icon(size):
+    """Rend l'icone bouclier en PNG. Essaie cairosvg, sinon dessine avec Pillow."""
+    try:
+        import cairosvg
+        return cairosvg.svg2png(bytestring=FAVICON_SVG.encode("utf-8"),
+                                output_width=size, output_height=size)
+    except Exception:
+        pass
+    from PIL import Image, ImageDraw
+    s = size
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    k = s / 32.0
+    rad = int(7 * k)
+    d.rounded_rectangle([0, 0, s - 1, s - 1], radius=rad, fill=(11, 29, 51, 255))
+    teal = (52, 197, 214, 255)
+    pts = [(16, 5), (25, 9), (25, 15), (16, 26), (7, 15), (7, 9)]
+    pts = [(x * k, y * k) for (x, y) in pts]
+    d.line(pts + [pts[0]], fill=teal, width=max(1, int(2 * k)), joint="curve")
+    r = 2.4 * k
+    cx, cy = 16 * k, 14.5 * k
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=teal)
+    import io
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+def build_icons():
+    open(os.path.join(OUT, "favicon.svg"), "w", encoding="utf-8").write(FAVICON_SVG)
+    sizes = {"favicon-32.png": 32, "apple-touch-icon.png": 180,
+             "icon-192.png": 192, "icon-512.png": 512}
+    for name, sz in sizes.items():
+        try:
+            open(os.path.join(OUT, name), "wb").write(_png_icon(sz))
+        except Exception as e:
+            print("  (icone non generee:", name, "-", e, ")")
+    manifest = {
+        "name": BRAND, "short_name": BRAND,
+        "description": f"Blog de {AUTHOR} : réseaux, sécurité, cryptographie et audit.",
+        "start_url": "/", "display": "standalone",
+        "background_color": "#0b1d33", "theme_color": "#0b1d33",
+        "icons": [
+            {"src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml"},
+            {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"},
+        ]}
+    open(os.path.join(OUT, "site.webmanifest"), "w", encoding="utf-8").write(
+        json.dumps(manifest, ensure_ascii=False, indent=2))
+
+
 def build_feed():
     now = datetime.now(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S +0000")
     items = []
@@ -555,7 +697,9 @@ def main():
     for a in ARTICLES:
         build_article(a)
     build_404()
+    build_legal()
     build_feed()
+    build_icons()
     # image de partage
     shutil.copy(os.path.join(HERE, "og-image.png"), os.path.join(OUT, "og-image.png"))
     # page /admin : redirige vers l'editeur en ligne (Pages CMS)

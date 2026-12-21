@@ -127,7 +127,7 @@ section.block{padding:66px 0}
 .ci a,.ci span.v{font-size:15.5px;font-weight:700;color:var(--nuit);word-break:break-word}
 .ci a:hover{color:var(--azur)}
 
-footer{background:var(--nuit);color:#9fb6cc;padding:40px 0 30px}
+footer{background:#0b1d33;color:#9fb6cc;padding:40px 0 30px}
 footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
 footer .brand{color:#fff}
 footer .fnav{display:flex;gap:18px;flex-wrap:wrap}
@@ -206,3 +206,72 @@ a:focus-visible,button:focus-visible{outline:3px solid #34c5d6;outline-offset:2p
 .sortbtn.active{background:#1b4b73;color:#fff;border-color:#1b4b73}
 .card .meta .cviews{color:#8a99a8}
 .card .meta .cviews b{color:#1b4b73}
+
+/* ===== Barre de navigation : bouton thème ===== */
+nav.links{margin-left:auto}
+.navr{display:flex;align-items:center;gap:6px;margin-left:12px}
+.themebtn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#dbe7f2;cursor:pointer;transition:.15s}
+.themebtn:hover{background:rgba(255,255,255,.16);color:#fff}
+.themebtn .ic-sun{display:none}
+html[data-theme=dark] .themebtn .ic-moon{display:none}
+html[data-theme=dark] .themebtn .ic-sun{display:inline}
+
+/* ===== Sommaire (table des matières) ===== */
+.toc{background:var(--blanc);border:1px solid var(--ligne);border-radius:12px;padding:14px 18px;margin:0 0 28px}
+.toc>summary{font-weight:800;color:var(--nuit);cursor:pointer;list-style:none;font-size:15px}
+.toc>summary::-webkit-details-marker{display:none}
+.toc>summary::before{content:"\25B8";margin-right:8px;color:var(--cyan);display:inline-block;transition:transform .15s}
+.toc[open]>summary::before{transform:rotate(90deg)}
+.toc[open]>summary{margin-bottom:10px}
+.toc ol{margin:0;padding-left:22px}
+.toc li{margin:5px 0}
+.toc a{color:var(--acier);font-weight:600;font-size:14.5px}
+.toc a:hover{color:var(--cyan);text-decoration:underline}
+.article-body h2,.article-body h3{scroll-margin-top:84px}
+
+/* ===== Finitions de lecture ===== */
+.am011 .maj{color:#b8860b;font-weight:700}
+.article-body pre{background:#0d1a2b;color:#dbe7f2;padding:15px 17px;border-radius:10px;overflow:auto;margin:18px 0;font-family:var(--mono);font-size:14px;line-height:1.6}
+.article-body pre code{background:none;padding:0;color:inherit;font-size:inherit}
+.article-wrap.legal .article-body h2{font-size:19px;margin:26px 0 8px}
+
+/* ===== Mode sombre ===== */
+html[data-theme=dark]{
+  --fond:#0f1824; --blanc:#17222f; --txt:#dbe4ee; --txt-doux:#9fb0c1;
+  --ligne:#263445; --nuit:#eef4fa; --acier:#74b6ea;
+  --sh:0 10px 30px rgba(0,0,0,.4);
+}
+html[data-theme=dark] .card,
+html[data-theme=dark] .ccard,
+html[data-theme=dark] .vitem,
+html[data-theme=dark] .rel,
+html[data-theme=dark] .ci,
+html[data-theme=dark] .pn,
+html[data-theme=dark] .toc,
+html[data-theme=dark] .c-form{background:var(--blanc);border-color:var(--ligne)}
+html[data-theme=dark] .card:hover,
+html[data-theme=dark] .rel:hover,
+html[data-theme=dark] .ccard:hover{border-color:#355070}
+html[data-theme=dark] .article-body{color:#c5d3e2}
+html[data-theme=dark] .article-body code{background:#1f2c3b;color:#8fd0db}
+html[data-theme=dark] .article-body blockquote{background:#13202e;color:#cdd9e6}
+html[data-theme=dark] .pn strong,
+html[data-theme=dark] .comments h3,
+html[data-theme=dark] .c-head strong,
+html[data-theme=dark] .c-form h4{color:var(--nuit)}
+html[data-theme=dark] .c-item{background:#131e2a;border-color:#24323f}
+html[data-theme=dark] .c-item p{color:#c5d3e2}
+html[data-theme=dark] .c-form input[type=text],
+html[data-theme=dark] .c-form textarea{background:#101a26;color:#e7eef6;border-color:#2b3b4d}
+html[data-theme=dark] .crumb a{color:#74b6ea}
+html[data-theme=dark] .sortbtn{background:#182634;color:#9fc4ea;border-color:#2b3b4d}
+html[data-theme=dark] .sortbtn.active{background:#2e86c1;color:#fff;border-color:#2e86c1}
+html[data-theme=dark] .card .meta .cviews b{color:#9fc4ea}
+html[data-theme=dark] .ci .ic{background:#1c2b3a;color:#9fc4ea}
+html[data-theme=dark] .share a{color:#9fc4ea}
+html[data-theme=dark] .block.alt{background:#131d28}
+html[data-theme=dark] .block.alt .ccard{background:#17222f}
+html[data-theme=dark] .about,
+html[data-theme=dark] .block.alt{border-color:var(--ligne)}
+html[data-theme=dark] .vitem{background:var(--blanc)}
+html[data-theme=dark] .themebtn{background:rgba(255,255,255,.06)}
