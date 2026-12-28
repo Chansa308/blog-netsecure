@@ -45,6 +45,59 @@ Sur le plan de la visibilité, l'UTM apporte également un atout : parce qu'il v
 
 > Le pare-feu traditionnel regarde la porte d'entrée ; l'UTM inspecte aussi ce qui franchit cette porte.
 
+<figure class="schema">
+<svg viewBox="0 0 820 440" width="100%" style="height:auto;max-width:760px;display:block;margin:0 auto;font-family:system-ui,Segoe UI,Arial,sans-serif" role="img" aria-label="Schéma comparatif du pare-feu traditionnel et de l'UTM">
+  <rect x="2" y="2" width="816" height="436" rx="14" fill="none" stroke="#d7dee8"/>
+  <!-- Panneau pare-feu traditionnel -->
+  <text x="210" y="38" text-anchor="middle" font-size="17" font-weight="700" fill="#1f3a5f">PARE-FEU TRADITIONNEL</text>
+  <text x="210" y="58" text-anchor="middle" font-size="12.5" fill="#64748b">Contrôle l'enveloppe</text>
+  <rect x="40" y="90" width="92" height="52" rx="8" fill="#eef2f7" stroke="#9fb0c6"/>
+  <text x="86" y="113" text-anchor="middle" font-size="12" fill="#334155">Internet</text>
+  <text x="86" y="130" text-anchor="middle" font-size="11" fill="#94a3b8">trafic</text>
+  <rect x="165" y="78" width="96" height="140" rx="10" fill="#1f3a5f"/>
+  <text x="213" y="120" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Pare-feu</text>
+  <text x="213" y="150" text-anchor="middle" font-size="10.5" fill="#cdd9ea">IP · Port</text>
+  <text x="213" y="166" text-anchor="middle" font-size="10.5" fill="#cdd9ea">Protocole</text>
+  <text x="213" y="190" text-anchor="middle" font-size="10.5" fill="#9db4d4">État de</text>
+  <text x="213" y="204" text-anchor="middle" font-size="10.5" fill="#9db4d4">connexion</text>
+  <rect x="292" y="90" width="96" height="52" rx="8" fill="#eef2f7" stroke="#9fb0c6"/>
+  <text x="340" y="113" text-anchor="middle" font-size="12" fill="#334155">Réseau</text>
+  <text x="340" y="130" text-anchor="middle" font-size="12" fill="#334155">interne</text>
+  <line x1="132" y1="116" x2="163" y2="116" stroke="#64748b" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="263" y1="116" x2="290" y2="116" stroke="#64748b" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="210" y="252" text-anchor="middle" font-size="11.5" fill="#b45309">Une menace cachée dans un flux autorisé peut passer</text>
+  <!-- Séparateur -->
+  <line x1="410" y1="80" x2="410" y2="360" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 5"/>
+  <!-- Panneau UTM -->
+  <text x="610" y="38" text-anchor="middle" font-size="17" font-weight="700" fill="#0f766e">UTM</text>
+  <text x="610" y="58" text-anchor="middle" font-size="12.5" fill="#64748b">Contrôle l'enveloppe ET le contenu</text>
+  <rect x="440" y="150" width="88" height="52" rx="8" fill="#eef2f7" stroke="#9fb0c6"/>
+  <text x="484" y="173" text-anchor="middle" font-size="12" fill="#334155">Internet</text>
+  <text x="484" y="190" text-anchor="middle" font-size="11" fill="#94a3b8">trafic</text>
+  <rect x="556" y="80" width="130" height="200" rx="10" fill="#0f766e"/>
+  <text x="621" y="102" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">Équipement UTM</text>
+  <g font-size="10.5" fill="#0f766e">
+    <rect x="568" y="114" width="106" height="21" rx="5" fill="#d9f2ee"/><text x="621" y="129" text-anchor="middle">Pare-feu</text>
+    <rect x="568" y="139" width="106" height="21" rx="5" fill="#d9f2ee"/><text x="621" y="154" text-anchor="middle">Antivirus</text>
+    <rect x="568" y="164" width="106" height="21" rx="5" fill="#d9f2ee"/><text x="621" y="179" text-anchor="middle">Prévention d'intrusion</text>
+    <rect x="568" y="189" width="106" height="21" rx="5" fill="#d9f2ee"/><text x="621" y="204" text-anchor="middle">Filtrage web</text>
+    <rect x="568" y="214" width="106" height="21" rx="5" fill="#d9f2ee"/><text x="621" y="229" text-anchor="middle">Anti-spam</text>
+    <rect x="568" y="239" width="106" height="21" rx="5" fill="#d9f2ee"/><text x="621" y="254" text-anchor="middle">VPN</text>
+  </g>
+  <rect x="712" y="150" width="88" height="52" rx="8" fill="#eef2f7" stroke="#9fb0c6"/>
+  <text x="756" y="173" text-anchor="middle" font-size="12" fill="#334155">Réseau</text>
+  <text x="756" y="190" text-anchor="middle" font-size="12" fill="#334155">interne</text>
+  <line x1="528" y1="176" x2="554" y2="176" stroke="#64748b" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="688" y1="176" x2="710" y2="176" stroke="#64748b" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="610" y="312" text-anchor="middle" font-size="11.5" fill="#0f766e">Plusieurs protections réunies dans un seul équipement</text>
+  <text x="610" y="330" text-anchor="middle" font-size="11.5" fill="#0f766e">et une interface unique</text>
+  <defs>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#64748b"/></marker>
+  </defs>
+</svg>
+<figcaption>Le pare-feu traditionnel filtre selon l'adresse, le port et le protocole. L'UTM ajoute, dans un même équipement, l'inspection du contenu et plusieurs protections complémentaires.</figcaption>
+</figure>
+
 ## Les avantages de l'UTM
 
 Le premier avantage de l'UTM est la **simplicité**. Pour une organisation qui ne dispose pas d'une grande équipe de sécurité, réunir plusieurs protections dans un seul équipement bien administré est un gain de temps et de clarté. Un seul fournisseur, une seule interface, une seule politique.
