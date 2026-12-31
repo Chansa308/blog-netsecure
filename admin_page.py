@@ -126,7 +126,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <section class="sec" id="t-art" hidden>
   <h2>Articles</h2>
   <div class="toolbar">
-    <a class="btn pri" href="__CMS_NEW__" target="_blank" rel="noopener">+ Écrire un nouvel article</a>
+    <a class="btn pri" href="#" data-link="new" target="_blank" rel="noopener">+ Écrire un nouvel article</a>
     <input id="q" type="search" placeholder="Rechercher un article…">
   </div>
   <table><thead><tr><th>Titre</th><th class="hide-m">Catégorie</th><th>Date</th><th class="n">Vues</th><th class="n hide-m">Comm.</th><th>Actions</th></tr></thead>
@@ -135,22 +135,35 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 
 <section class="sec" id="t-cnt" hidden>
   <h2>Publier &amp; modifier les contenus</h2>
-  <p class="mut">Les articles et les bulletins de veille s'écrivent dans l'éditeur en ligne (connexion avec votre compte GitHub). Chaque enregistrement met le site à jour automatiquement en <strong>2 à 4 minutes</strong>.</p>
+  <p class="mut">Les articles et les bulletins de veille s'écrivent directement sur GitHub (vous devez être connecté avec le compte <strong>Chansa308</strong>). Chaque enregistrement met le site à jour automatiquement en <strong>2 à 4 minutes</strong>.</p>
   <div class="grid">
-    <div class="card"><h4>Écrire un article</h4><p>Titre, catégorie, date, résumé et contenu mis en forme.</p><a class="btn pri" href="__CMS_NEW__" target="_blank" rel="noopener">Nouvel article</a></div>
-    <div class="card"><h4>Modifier les articles</h4><p>Corriger ou compléter un article déjà en ligne.</p><a class="btn" href="__CMS_ARTS__" target="_blank" rel="noopener">Ouvrir la liste</a></div>
-    <div class="card"><h4>Veille en sécurité</h4><p>Bulletins affichés dans la section « Veille sécurité » de l'accueil.</p><a class="btn" href="__CMS_VEILLE__" target="_blank" rel="noopener">Gérer la veille</a></div>
-    <div class="card"><h4>Images et médias</h4><p>Ajouter des images à insérer dans les articles.</p><a class="btn" href="__CMS_MEDIA__" target="_blank" rel="noopener">Médiathèque</a></div>
+    <div class="card"><h4>Écrire un article</h4><p>Ouvre un modèle prérempli : titre, catégorie, date du jour, résumé et plan.</p><a class="btn pri" href="#" data-link="new" target="_blank" rel="noopener">Nouvel article</a></div>
+    <div class="card"><h4>Modifier les articles</h4><p>Utilisez le bouton « Modifier » de l'onglet Articles, ou ouvrez le dossier des articles.</p><a class="btn" href="https://github.com/__REPO__/tree/main/content/articles" target="_blank" rel="noopener">Dossier des articles</a></div>
+    <div class="card"><h4>Veille en sécurité</h4><p>Conseils affichés dans la section « Veille sécurité » de l'accueil (le plus récent en premier).</p><a class="btn pri" href="#" data-link="veille" target="_blank" rel="noopener">Nouveau bulletin</a> <a class="btn" href="https://github.com/__REPO__/tree/main/content/veille" target="_blank" rel="noopener">Modifier</a></div>
+    <div class="card"><h4>Images</h4><p>Déposez l'image ici, puis insérez-la dans un article avec <code>![Description](/uploads/nom-du-fichier.png)</code>.</p><a class="btn" href="https://github.com/__REPO__/upload/main/content/uploads" target="_blank" rel="noopener">Ajouter une image</a></div>
     <div class="card"><h4>Pages et réglages du site</h4><p>Page « À propos », coordonnées, cours, menus : ces éléments sont dans le fichier <code>build.py</code>.</p><a class="btn" href="https://github.com/__REPO__/edit/main/build.py" target="_blank" rel="noopener">Modifier sur GitHub</a></div>
     <div class="card"><h4>Suivi des publications</h4><p>Vérifier qu'une mise à jour est bien en ligne (statut vert = publié).</p><a class="btn" href="https://dash.cloudflare.com/__CF__/pages/view/netsecure" target="_blank" rel="noopener">Déploiements</a> <a class="btn" href="https://github.com/__REPO__/commits/main" target="_blank" rel="noopener">Historique</a></div>
   </div>
   <h3>Publier un article, pas à pas</h3>
   <ol class="steps mut">
-    <li>Cliquez sur « Nouvel article » et connectez-vous avec GitHub si demandé.</li>
-    <li>Remplissez le titre, l'adresse (slug, sans espaces ni accents), la catégorie et la date de tri (AAAA-MM-JJ).</li>
-    <li>Rédigez le contenu, puis cliquez sur « Save » / « Enregistrer ».</li>
-    <li>Patientez 2 à 4 minutes : l'article apparaît sur l'accueil et dans l'onglet « Articles » de ce tableau de bord.</li>
+    <li>Cliquez sur « Nouvel article » : GitHub s'ouvre avec un modèle déjà rempli.</li>
+    <li>En haut, remplacez le nom du fichier <code>mon-nouvel-article.md</code> par l'adresse voulue (minuscules, sans accents ni espaces, mots séparés par des tirets).</li>
+    <li>Entre les deux lignes <code>---</code>, modifiez le titre, la catégorie, le résumé et la description. Gardez les apostrophes doublées (<code>l''article</code>) à l'intérieur des textes entre apostrophes.</li>
+    <li>Sous la deuxième ligne <code>---</code>, rédigez le contenu, puis cliquez sur « Commit changes… » puis « Commit changes ».</li>
+    <li>Patientez 2 à 4 minutes : l'article apparaît sur l'accueil et dans l'onglet « Articles ».</li>
   </ol>
+  <h3>Mise en forme (Markdown)</h3>
+  <table><tbody>
+    <tr><td><code>## Intertitre</code></td><td class="mut">Titre de section (apparaît dans le sommaire)</td></tr>
+    <tr><td><code>### Sous-titre</code></td><td class="mut">Sous-section</td></tr>
+    <tr><td><code>**texte**</code> / <code>*texte*</code></td><td class="mut">Gras / italique</td></tr>
+    <tr><td><code>- élément</code> ou <code>1. élément</code></td><td class="mut">Liste à puces ou numérotée</td></tr>
+    <tr><td><code>[texte](https://…)</code></td><td class="mut">Lien</td></tr>
+    <tr><td><code>&gt; texte</code></td><td class="mut">Citation / encadré</td></tr>
+    <tr><td><code>`commande`</code></td><td class="mut">Code ou commande dans le texte</td></tr>
+    <tr><td><code>![Description](/uploads/image.png)</code></td><td class="mut">Image (déposée via « Ajouter une image »)</td></tr>
+  </tbody></table>
+  <p class="mut small">Laissez une ligne vide entre deux paragraphes.</p>
 </section>
 </main>
 </div>
@@ -235,10 +248,18 @@ function renderArts(){
     return '<tr><td>'+esc(a.title)+'</td><td class="hide-m"><span class="tag">'+esc(a.catLabel)+'</span></td><td>'+esc(a.date)+'</td>'+
     '<td class="n">'+fmt(S.views[a.slug]||0)+'</td><td class="n hide-m">'+(cnt[a.slug]||0)+'</td>'+
     '<td class="acts"><a class="btn sm" href="/articles/'+esc(a.slug)+'" target="_blank" rel="noopener">Voir</a> '+
-    '<a class="btn sm" href="'+CMS_EDIT+encodeURIComponent('content/articles/'+a.file)+'" target="_blank" rel="noopener">Modifier</a> '+
-    '<a class="btn sm hide-m" href="'+GH_EDIT+encodeURIComponent(a.file)+'" target="_blank" rel="noopener" title="Modifier le fichier sur GitHub">GitHub</a></td></tr>';}).join('');
+    '<a class="btn sm" href="'+GH_EDIT+encodeURIComponent(a.file)+'" target="_blank" rel="noopener" title="Modifier sur GitHub">Modifier</a></td></tr>';}).join('');
 }
 $('q').oninput=renderArts;
+var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function p2(n){return (n<10?'0':'')+n;}
+function linkNew(){var d=new Date(),iso=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),fr=d.getDate()+' '+MOIS[d.getMonth()]+' '+d.getFullYear();
+  var t="---\ntitle: 'Titre de l''article'\ncat: securite   # reseaux, securite, crypto ou audit\ncatLabel: Sécurité   # Réseaux, Sécurité, Cryptographie ou Audit\ndate: "+fr+"\niso: '"+iso+"'\nexcerpt: 'Résumé court affiché sur la carte de l''accueil (1 ou 2 phrases).'\ndesc: 'Description pour Google et les réseaux sociaux (environ 150 caractères).'\n---\n\nIntroduction de l'article : le contexte et ce que le lecteur va apprendre.\n\n## Premier intertitre\n\nTexte du paragraphe. Mettez un mot en **gras** ou en *italique*, ajoutez un [lien](https://www.exemple.com).\n\n- premier point\n- deuxième point\n\n## Deuxième intertitre\n\nTexte du paragraphe.\n\n## Conclusion\n\nCe qu'il faut retenir.\n";
+  return 'https://github.com/__REPO__/new/main/content/articles?filename=mon-nouvel-article.md&value='+encodeURIComponent(t);}
+function linkVeille(){var d=new Date(),ord=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(),m=MOIS[d.getMonth()];
+  var t="---\ntitle: Titre du conseil\ndate: "+m.charAt(0).toUpperCase()+m.slice(1)+" "+d.getFullYear()+"\norder: "+ord+"\n---\n\nTexte du conseil de sécurité (2 ou 3 phrases).\n";
+  return 'https://github.com/__REPO__/new/main/content/veille?filename=nouveau-bulletin.md&value='+encodeURIComponent(t);}
+document.addEventListener('click',function(e){var a=e.target.closest('a[data-link]');if(!a)return;a.href=a.dataset.link==='new'?linkNew():linkVeille();},true);
 function post(body){return fetch(API+'/api/moderate',{method:'POST',headers:Object.assign({'content-type':'application/json'},hdr()),body:JSON.stringify(body)})
   .then(function(r){return r.json().then(function(d){if(!r.ok||!d.ok)throw new Error((d&&d.error)||'erreur');return d;});});}
 function onCm(e){var b=e.target.closest('button[data-a]');if(!b)return;
