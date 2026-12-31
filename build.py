@@ -842,6 +842,9 @@ def main():
     build_icons()
     # image de partage
     shutil.copy(os.path.join(HERE, "og-image.png"), os.path.join(OUT, "og-image.png"))
+    # images deposees dans content/uploads -> /uploads
+    if os.path.isdir(os.path.join(CONTENT, "uploads")):
+        shutil.copytree(os.path.join(CONTENT, "uploads"), os.path.join(OUT, "uploads"))
     # page /admin : tableau de bord d'administration (commentaires, stats, articles)
     from admin_page import build_admin
     os.makedirs(os.path.join(OUT, "admin"), exist_ok=True)
