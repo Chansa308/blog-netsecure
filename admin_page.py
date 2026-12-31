@@ -81,6 +81,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   <form id="lf"><input type="password" id="tok" autocomplete="current-password" placeholder="Code de modération" required>
   <p style="margin:14px 0 0"><button class="btn pri" type="submit">Se connecter</button></p></form>
   <div id="lmsg" class="msg"></div>
+  <p class="small" style="margin:16px 0 0"><a href="/">← Retour au site</a></p>
 </div>
 
 <div id="app" hidden>
