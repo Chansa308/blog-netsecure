@@ -567,7 +567,7 @@ def build_article(a):
   function render(items){{
     count.textContent=items.length;
     if(!items.length){{list.innerHTML='<p class="c-empty">Soyez le premier à commenter cet article.</p>';return;}}
-    list.innerHTML=items.map(function(c){{return '<div class="c-item"><div class="c-head"><strong>'+esc(c.name)+'</strong><span>'+fmt(c.created_at)+'</span></div><p>'+esc(c.body)+'</p></div>';}}).join('');
+    list.innerHTML=items.map(function(c){{return '<div class="c-item"><div class="c-head"><strong>'+esc(c.name)+'</strong><span>'+fmt(c.created_at)+'</span></div><p>'+esc(c.body)+'</p>'+(c.reply?'<div class="c-reply" style="margin:10px 0 0 18px;padding:10px 14px;border-left:3px solid #34c5d6;background:rgba(52,197,214,.08);border-radius:0 8px 8px 0"><div class="c-head"><strong>{AUTHOR} <span style="font-size:11px;padding:1px 7px;border-radius:10px;background:#34c5d6;color:#06222a;font-weight:600">Auteur</span></strong><span>'+fmt(c.reply_at)+'</span></div><p style="margin:6px 0 0">'+esc(c.reply)+'</p></div>':'')+'</div>';}}).join('');
   }}
   fetch(API+'/api/comments?slug='+encodeURIComponent(slug)).then(function(r){{return r.json();}}).then(function(d){{render((d&&d.comments)||[]);}}).catch(function(){{list.innerHTML='<p class="c-empty">Les commentaires ne sont pas disponibles pour le moment.</p>';}});
   // --- envoi ---
