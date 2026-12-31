@@ -841,17 +841,11 @@ def main():
     build_icons()
     # image de partage
     shutil.copy(os.path.join(HERE, "og-image.png"), os.path.join(OUT, "og-image.png"))
-    # page /admin : redirige vers l'editeur en ligne (Pages CMS)
+    # page /admin : tableau de bord d'administration (commentaires, stats, articles)
+    from admin_page import build_admin
     os.makedirs(os.path.join(OUT, "admin"), exist_ok=True)
-    admin_html = (
-        '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
-        '<meta name="robots" content="noindex">'
-        '<meta http-equiv="refresh" content="0; url=' + CMS_URL + '">'
-        '<title>Administration ' + BRAND + '</title></head><body>'
-        '<p>Redirection vers l\'editeur en ligne... '
-        '<a href="' + CMS_URL + '">Cliquez ici si rien ne se passe</a>.</p>'
-        '</body></html>')
-    open(os.path.join(OUT, "admin", "index.html"), "w", encoding="utf-8").write(admin_html)
+    open(os.path.join(OUT, "admin", "index.html"), "w", encoding="utf-8").write(
+        build_admin(ARTICLES, CMS_URL, API_BASE, BRAND))
     # page de moderation des commentaires : /moderation
     os.makedirs(os.path.join(OUT, "moderation"), exist_ok=True)
     open(os.path.join(OUT, "moderation", "index.html"), "w", encoding="utf-8").write(MODERATION_PAGE)
