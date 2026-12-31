@@ -57,7 +57,9 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .cm{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
 .cm .h{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
 .cm p{margin:8px 0;white-space:pre-wrap;word-wrap:break-word}
-.cm .act{display:flex;gap:8px}
+.cm .act{display:flex;gap:8px;flex-wrap:wrap}
+.cm textarea{font:inherit;width:100%;min-height:110px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:#0d1c2d;color:var(--txt);margin:8px 0}
+.cm .ed input{margin-top:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:14px}
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .card h4{margin:0 0 6px;font-size:15px}.card p{margin:0 0 12px;color:var(--mut);font-size:13.5px}
@@ -114,7 +116,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   <h3>En attente de validation (<span id="n-wait">0</span>)</h3>
   <div id="wait"></div>
   <h3>Publiés (<span id="n-pub">0</span>)</h3>
-  <p class="mut small">Pour retirer un commentaire déjà publié, contactez votre administrateur technique (la suppression des commentaires publiés n'est pas encore disponible ici).</p>
+  <p class="mut small">« Retirer » masque le commentaire du site sans l'effacer (il revient dans « En attente ») ; « Supprimer » l'efface définitivement.</p>
   <div id="pub"></div>
 </section>
 
@@ -181,13 +183,11 @@ $('tabs').onclick=function(e){var b=e.target.closest('button[data-t]');if(!b)ret
 function loadAll(){
   $('upd').textContent='Chargement…';
   var p1=fetch(API+'/api/stats').then(function(r){return r.json();}).then(function(d){S.views=(d&&d.views)||{};}).catch(function(){S.views={};});
-  var p2=fetch(API+'/api/moderate',{headers:hdr()}).then(function(r){
+  var p2=fetch(API+'/api/admin/comments',{headers:hdr()}).then(function(r){
     if(r.status===401){setTok('');showApp(false);$('lmsg').className='msg err';$('lmsg').textContent='Session expirée : reconnectez-vous.';throw 0;}
-    return r.json();}).then(function(d){S.wait=(d&&d.pending)||[];});
-  var p3=Promise.all(ARTS.map(function(a){
-    return fetch(API+'/api/comments?slug='+encodeURIComponent(a.slug)).then(function(r){return r.json();})
-      .then(function(d){return ((d&&d.comments)||[]).map(function(c){c.slug=a.slug;return c;});}).catch(function(){return [];});
-  })).then(function(l){S.pub=[].concat.apply([],l).sort(function(a,b){return a.created_at<b.created_at?1:-1;});});
+    return r.json();}).then(function(d){var all=(d&&d.comments)||[];
+    S.wait=all.filter(function(c){return !c.approved;});S.pub=all.filter(function(c){return c.approved;});});
+  var p3=Promise.resolve();
   Promise.all([p1,p2,p3]).then(render).catch(function(){});
 }
 
@@ -204,14 +204,21 @@ function render(){
     return '<tr><td><a href="/articles/'+esc(a.slug)+'" target="_blank" rel="noopener">'+esc(a.title)+'</a><div class="bar"><i style="width:'+Math.round(v/mx*100)+'%"></i></div></td><td class="n">'+fmt(v)+'</td></tr>';}).join('');
   $('last').innerHTML=ARTS.slice(0,5).map(function(a){
     return '<tr><td><a href="/articles/'+esc(a.slug)+'" target="_blank" rel="noopener">'+esc(a.title)+'</a></td><td class="hide-m"><span class="tag">'+esc(a.catLabel)+'</span></td><td>'+esc(a.date)+'</td></tr>';}).join('');
-  $('wait').innerHTML=S.wait.length?S.wait.map(function(c){
-    return '<div class="cm" data-id="'+c.id+'"><div class="h"><strong>'+esc(c.name)+'</strong><span class="mut small">'+fdate(c.created_at)+'</span><span class="tag">'+esc(title(c.slug))+'</span></div><p>'+esc(c.body)+'</p>'+
-    '<div class="act"><button class="btn ok sm" data-a="approve">Valider et publier</button><button class="btn no sm" data-a="reject">Supprimer</button></div></div>';}).join('')
+  $('wait').innerHTML=S.wait.length?S.wait.map(function(c){return card(c,false);}).join('')
     :'<p class="mut">Aucun commentaire en attente.</p>';
-  $('pub').innerHTML=S.pub.length?S.pub.map(function(c){
-    return '<div class="cm"><div class="h"><strong>'+esc(c.name)+'</strong><span class="mut small">'+fdate(c.created_at)+'</span><a class="tag" href="/articles/'+esc(c.slug)+'#comments" target="_blank" rel="noopener">'+esc(title(c.slug))+'</a></div><p>'+esc(c.body)+'</p></div>';}).join('')
+  $('pub').innerHTML=S.pub.length?S.pub.map(function(c){return card(c,true);}).join('')
     :'<p class="mut">Aucun commentaire publié pour le moment.</p>';
   renderArts();
+}
+function card(c,pub){
+  return '<div class="cm" data-id="'+c.id+'"><div class="h"><strong>'+esc(c.name)+'</strong><span class="mut small">'+fdate(c.created_at)+'</span><a class="tag" href="/articles/'+esc(c.slug)+'#comments" target="_blank" rel="noopener">'+esc(title(c.slug))+'</a></div>'+
+  '<div class="view"><p>'+esc(c.body)+'</p><div class="act">'+
+  (pub?'':'<button class="btn ok sm" data-a="approve">Valider et publier</button>')+
+  '<button class="btn sm" data-a="edit">Modifier</button>'+
+  (pub?'<button class="btn sm" data-a="unpublish">Retirer du site</button>':'')+
+  '<button class="btn no sm" data-a="reject">Supprimer</button></div></div>'+
+  '<div class="ed" hidden><input class="e-name" maxlength="60" value="'+esc(c.name).replace(/"/g,'&quot;')+'"><textarea class="e-body" maxlength="2000">'+esc(c.body)+'</textarea>'+
+  '<div class="act"><button class="btn pri sm" data-a="save">Enregistrer</button><button class="btn sm" data-a="cancel">Annuler</button><span class="mut small e-msg"></span></div></div></div>';
 }
 function renderArts(){
   var q=($('q').value||'').toLowerCase(),cnt={};
@@ -224,14 +231,21 @@ function renderArts(){
     '<a class="btn sm hide-m" href="'+GH_EDIT+encodeURIComponent(a.file)+'" target="_blank" rel="noopener" title="Modifier le fichier sur GitHub">GitHub</a></td></tr>';}).join('');
 }
 $('q').oninput=renderArts;
-$('wait').onclick=function(e){var b=e.target.closest('button[data-a]');if(!b)return;
-  var it=b.closest('.cm'),a=b.dataset.a;
+function post(body){return fetch(API+'/api/moderate',{method:'POST',headers:Object.assign({'content-type':'application/json'},hdr()),body:JSON.stringify(body)})
+  .then(function(r){return r.json().then(function(d){if(!r.ok||!d.ok)throw new Error((d&&d.error)||'erreur');return d;});});}
+function onCm(e){var b=e.target.closest('button[data-a]');if(!b)return;
+  var it=b.closest('.cm'),a=b.dataset.a,id=parseInt(it.dataset.id,10),v=it.querySelector('.view'),ed=it.querySelector('.ed');
+  if(a==='edit'){v.hidden=true;ed.hidden=false;ed.querySelector('.e-body').focus();return;}
+  if(a==='cancel'){ed.hidden=true;v.hidden=false;return;}
   if(a==='reject'&&!window.confirm('Supprimer définitivement ce commentaire ?'))return;
+  if(a==='unpublish'&&!window.confirm('Retirer ce commentaire du site ? Il reviendra dans « En attente ».'))return;
+  var body={id:id,action:a};
+  if(a==='save'){body.action='edit';body.name=ed.querySelector('.e-name').value;body.body=ed.querySelector('.e-body').value;}
   b.disabled=true;
-  fetch(API+'/api/moderate',{method:'POST',headers:Object.assign({'content-type':'application/json'},hdr()),
-    body:JSON.stringify({id:parseInt(it.dataset.id,10),action:a})}).then(function(r){return r.json();}).then(function(){loadAll();})
-    .catch(function(){b.disabled=false;alert('Action impossible, réessayez.');});
-};
+  post(body).then(function(){loadAll();}).catch(function(err){b.disabled=false;
+    var m=it.querySelector('.e-msg');if(a==='save'&&m){m.textContent=err.message;}else{alert('Action impossible : '+err.message);}});
+}
+$('wait').onclick=onCm;$('pub').onclick=onCm;
 if(tok()){showApp(true);loadAll();}else{showApp(false);}
 })();
 </script>
