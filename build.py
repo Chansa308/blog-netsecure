@@ -192,6 +192,7 @@ def nav(base):
     <a href="{base}index.html#cours">Cours</a>
     <a href="{base}index.html#veille">Veille sécurité</a>
     <a href="{base}a-propos/">À propos</a>
+    <a href="{base}admin/" class="login-link" rel="nofollow" title="Espace administrateur"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Connexion</a>
     <a href="{base}index.html#contact" class="cta">Me contacter</a>
   </nav>
   <div class="navr">{_themebtn()}
@@ -202,7 +203,7 @@ def nav(base):
 def footer(base):
     return f"""<footer><div class="wrap">
   <a href="{base}index.html" class="brand">{LOGO.format(fill='#1b4b73')}<span>{BRAND}<small>{SUB}</small></span></a>
-  <div class="fnav"><a href="{base}index.html#articles">Articles</a><a href="{base}a-propos/">À propos</a><a href="{base}index.html#contact">Contact</a><a href="{base}mentions-legales/">Mentions légales</a><a href="{base}confidentialite/">Confidentialité</a></div>
+  <div class="fnav"><a href="{base}index.html#articles">Articles</a><a href="{base}a-propos/">À propos</a><a href="{base}index.html#contact">Contact</a><a href="{base}mentions-legales/">Mentions légales</a><a href="{base}confidentialite/">Confidentialité</a><a href="{base}admin/" rel="nofollow">Administration</a></div>
   <div class="copy">© <span id="year"></span> {BRAND} · {AUTHOR} · www.chansangonga.com · Tous droits réservés</div>
 </div></footer>
 <a href="https://wa.me/{WA}" target="_blank" rel="noopener" aria-label="WhatsApp" class="wafloat">{WA_SVG}</a>
