@@ -24,7 +24,7 @@ export default {
       if (p === "/api/comments" && req.method === "GET") {
         const slug = url.searchParams.get("slug");
         if (!vSlug(slug)) return J({ error: "slug" }, 400);
-        const { results } = await env.DB.prepare("SELECT name,body,created_at FROM comments WHERE slug=?1 AND approved=1 ORDER BY created_at ASC LIMIT 500").bind(slug).all();
+        const { results } = await env.DB.prepare("SELECT name,body,created_at,reply,reply_at FROM comments WHERE slug=?1 AND approved=1 ORDER BY created_at ASC LIMIT 500").bind(slug).all();
         return J({ slug, comments: results || [] });
       }
       if (p === "/api/comments" && req.method === "POST") {
@@ -41,7 +41,7 @@ export default {
       const ok = env.MOD_TOKEN && auth === env.MOD_TOKEN;
       if (p === "/api/admin/comments" && req.method === "GET") {
         if (!ok) return J({ error: "non autorise" }, 401);
-        const { results } = await env.DB.prepare("SELECT id,slug,name,body,created_at,approved FROM comments ORDER BY created_at DESC LIMIT 2000").all();
+        const { results } = await env.DB.prepare("SELECT id,slug,name,body,created_at,approved,reply,reply_at FROM comments ORDER BY created_at DESC LIMIT 2000").all();
         return J({ comments: results || [] });
       }
       if (p === "/api/moderate" && req.method === "GET") {
@@ -57,6 +57,12 @@ export default {
         if (d.action === "approve") { await env.DB.prepare("UPDATE comments SET approved=1 WHERE id=?1").bind(id).run(); return J({ ok: true }); }
         if (d.action === "reject") { await env.DB.prepare("DELETE FROM comments WHERE id=?1").bind(id).run(); return J({ ok: true }); }
         if (d.action === "unpublish") { await env.DB.prepare("UPDATE comments SET approved=0 WHERE id=?1").bind(id).run(); return J({ ok: true }); }
+        if (d.action === "reply") {
+          const reply = clean(d.reply, 2000);
+          if (reply.length) await env.DB.prepare("UPDATE comments SET reply=?2, reply_at=datetime('now') WHERE id=?1").bind(id, reply).run();
+          else await env.DB.prepare("UPDATE comments SET reply=NULL, reply_at=NULL WHERE id=?1").bind(id).run();
+          return J({ ok: true });
+        }
         if (d.action === "edit") {
           const name = clean(d.name, 60), body = clean(d.body, 2000);
           if (name.length < 2) return J({ error: "Nom trop court" }, 400);
