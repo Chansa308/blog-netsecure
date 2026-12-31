@@ -39,6 +39,11 @@ export default {
       }
       const auth = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const ok = env.MOD_TOKEN && auth === env.MOD_TOKEN;
+      if (p === "/api/admin/comments" && req.method === "GET") {
+        if (!ok) return J({ error: "non autorise" }, 401);
+        const { results } = await env.DB.prepare("SELECT id,slug,name,body,created_at,approved FROM comments ORDER BY created_at DESC LIMIT 2000").all();
+        return J({ comments: results || [] });
+      }
       if (p === "/api/moderate" && req.method === "GET") {
         if (!ok) return J({ error: "non autorise" }, 401);
         const { results } = await env.DB.prepare("SELECT id,slug,name,body,created_at FROM comments WHERE approved=0 ORDER BY created_at ASC LIMIT 500").all();
@@ -51,6 +56,14 @@ export default {
         if (!id) return J({ error: "id" }, 400);
         if (d.action === "approve") { await env.DB.prepare("UPDATE comments SET approved=1 WHERE id=?1").bind(id).run(); return J({ ok: true }); }
         if (d.action === "reject") { await env.DB.prepare("DELETE FROM comments WHERE id=?1").bind(id).run(); return J({ ok: true }); }
+        if (d.action === "unpublish") { await env.DB.prepare("UPDATE comments SET approved=0 WHERE id=?1").bind(id).run(); return J({ ok: true }); }
+        if (d.action === "edit") {
+          const name = clean(d.name, 60), body = clean(d.body, 2000);
+          if (name.length < 2) return J({ error: "Nom trop court" }, 400);
+          if (body.length < 2) return J({ error: "Message trop court" }, 400);
+          await env.DB.prepare("UPDATE comments SET name=?2, body=?3 WHERE id=?1").bind(id, name, body).run();
+          return J({ ok: true });
+        }
         return J({ error: "action" }, 400);
       }
       return J({ error: "not found" }, 404);
