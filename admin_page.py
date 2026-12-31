@@ -60,6 +60,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .cm .act{display:flex;gap:8px;flex-wrap:wrap}
 .cm textarea{font:inherit;width:100%;min-height:110px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:#0d1c2d;color:var(--txt);margin:8px 0}
 .cm .ed input{margin-top:8px}
+.cm .rep{margin:8px 0 4px 16px;padding:8px 12px;border-left:3px solid var(--acc);background:#0f2a3c;border-radius:0 8px 8px 0}
+.cm .rep p{margin:4px 0 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:14px}
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .card h4{margin:0 0 6px;font-size:15px}.card p{margin:0 0 12px;color:var(--mut);font-size:13.5px}
@@ -112,7 +114,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 
 <section class="sec" id="t-com" hidden>
   <h2>Commentaires</h2>
-  <p class="mut small">Les commentaires des visiteurs n'apparaissent sur le site qu'après votre validation.</p>
+  <p class="mut small">Les commentaires des visiteurs n'apparaissent sur le site qu'après votre validation. « Répondre » publie votre réponse sous le commentaire, avec la mention « Auteur » (visible dès que le commentaire est publié).</p>
   <h3>En attente de validation (<span id="n-wait">0</span>)</h3>
   <div id="wait"></div>
   <h3>Publiés (<span id="n-pub">0</span>)</h3>
@@ -212,13 +214,18 @@ function render(){
 }
 function card(c,pub){
   return '<div class="cm" data-id="'+c.id+'"><div class="h"><strong>'+esc(c.name)+'</strong><span class="mut small">'+fdate(c.created_at)+'</span><a class="tag" href="/articles/'+esc(c.slug)+'#comments" target="_blank" rel="noopener">'+esc(title(c.slug))+'</a></div>'+
-  '<div class="view"><p>'+esc(c.body)+'</p><div class="act">'+
+  '<div class="view"><p>'+esc(c.body)+'</p>'+
+  (c.reply?'<div class="rep"><strong class="small">Votre réponse</strong> <span class="mut small">'+fdate(c.reply_at)+'</span><p>'+esc(c.reply)+'</p></div>':'')+
+  '<div class="act">'+
   (pub?'':'<button class="btn ok sm" data-a="approve">Valider et publier</button>')+
+  '<button class="btn sm" data-a="reply">'+(c.reply?'Modifier ma réponse':'Répondre')+'</button>'+
   '<button class="btn sm" data-a="edit">Modifier</button>'+
   (pub?'<button class="btn sm" data-a="unpublish">Retirer du site</button>':'')+
   '<button class="btn no sm" data-a="reject">Supprimer</button></div></div>'+
   '<div class="ed" hidden><input class="e-name" maxlength="60" value="'+esc(c.name).replace(/"/g,'&quot;')+'"><textarea class="e-body" maxlength="2000">'+esc(c.body)+'</textarea>'+
-  '<div class="act"><button class="btn pri sm" data-a="save">Enregistrer</button><button class="btn sm" data-a="cancel">Annuler</button><span class="mut small e-msg"></span></div></div></div>';
+  '<div class="act"><button class="btn pri sm" data-a="save">Enregistrer</button><button class="btn sm" data-a="cancel">Annuler</button><span class="mut small e-msg"></span></div></div>'+
+  '<div class="rp" hidden><textarea class="r-body" maxlength="2000" placeholder="Votre réponse, publiée sous ce commentaire avec la mention « Auteur »">'+esc(c.reply||'')+'</textarea>'+
+  '<div class="act"><button class="btn pri sm" data-a="savereply">Publier la réponse</button>'+(c.reply?'<button class="btn no sm" data-a="delreply">Supprimer la réponse</button>':'')+'<button class="btn sm" data-a="cancel">Annuler</button><span class="mut small e-msg"></span></div></div></div>';
 }
 function renderArts(){
   var q=($('q').value||'').toLowerCase(),cnt={};
@@ -234,16 +241,20 @@ $('q').oninput=renderArts;
 function post(body){return fetch(API+'/api/moderate',{method:'POST',headers:Object.assign({'content-type':'application/json'},hdr()),body:JSON.stringify(body)})
   .then(function(r){return r.json().then(function(d){if(!r.ok||!d.ok)throw new Error((d&&d.error)||'erreur');return d;});});}
 function onCm(e){var b=e.target.closest('button[data-a]');if(!b)return;
-  var it=b.closest('.cm'),a=b.dataset.a,id=parseInt(it.dataset.id,10),v=it.querySelector('.view'),ed=it.querySelector('.ed');
+  var it=b.closest('.cm'),a=b.dataset.a,id=parseInt(it.dataset.id,10),v=it.querySelector('.view'),ed=it.querySelector('.ed'),rp=it.querySelector('.rp');
   if(a==='edit'){v.hidden=true;ed.hidden=false;ed.querySelector('.e-body').focus();return;}
-  if(a==='cancel'){ed.hidden=true;v.hidden=false;return;}
+  if(a==='reply'){v.hidden=true;rp.hidden=false;rp.querySelector('.r-body').focus();return;}
+  if(a==='cancel'){ed.hidden=true;rp.hidden=true;v.hidden=false;return;}
+  if(a==='delreply'&&!window.confirm('Supprimer votre réponse à ce commentaire ?'))return;
   if(a==='reject'&&!window.confirm('Supprimer définitivement ce commentaire ?'))return;
   if(a==='unpublish'&&!window.confirm('Retirer ce commentaire du site ? Il reviendra dans « En attente ».'))return;
   var body={id:id,action:a};
   if(a==='save'){body.action='edit';body.name=ed.querySelector('.e-name').value;body.body=ed.querySelector('.e-body').value;}
+  if(a==='savereply'){body.action='reply';body.reply=rp.querySelector('.r-body').value;if(!body.reply.trim()){rp.querySelector('.e-msg').textContent='Écrivez votre réponse.';return;}}
+  if(a==='delreply'){body.action='reply';body.reply='';}
   b.disabled=true;
   post(body).then(function(){loadAll();}).catch(function(err){b.disabled=false;
-    var m=it.querySelector('.e-msg');if(a==='save'&&m){m.textContent=err.message;}else{alert('Action impossible : '+err.message);}});
+    var m=(a==='savereply'?rp:ed).querySelector('.e-msg');if((a==='save'||a==='savereply')&&m){m.textContent=err.message;}else{alert('Action impossible : '+err.message);}});
 }
 $('wait').onclick=onCm;$('pub').onclick=onCm;
 if(tok()){showApp(true);loadAll();}else{showApp(false);}
